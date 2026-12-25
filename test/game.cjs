@@ -12,13 +12,17 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  const host=await phone('host',U); await sleep(300); await shot(host,'01-home');
  await host.fill('#hn','איתי'); await host.fill('#bn','תמר'); await host.click('form button:has-text("פתיחת משחק")');
  await has(host,'מצטרפים'); const link=host.url(); 
- const P=[]; for(const n of['תמר','אמא','אבא','דני','רותי']){const p=await phone(n,link);await p.waitForSelector('#jn');if(n==='תמר'){await p.waitForSelector('#isb');await sleep(300);await shot(p,'02-join');await p.check('#isb')}await p.fill('#jn',n);await p.click('button:has-text("נכנסים")');await has(p,n+', נכנסת');P.push(p)}
+ const P=[]; for(const n of['תמר','אמא','אבא','דני','רותי']){const p=await phone(n,link);await p.waitForSelector('#jn');if(n==='תמר'){await sleep(300);await shot(p,'02-join')}await p.fill('#jn',n);await p.click('button:has-text("נכנסים")');await has(p,n+', נכנסת');P.push(p)}
  const [noa,ima,aba,dani,ruti]=P;
+ const nx=async()=>host.click('[data-act=next]');
  // שם כפול
  const dup=await phone('dup',link); await dup.waitForSelector('#jn'); await sleep(500); await dup.fill('#jn','דני'); await dup.click('button:has-text("נכנסים")'); await has(dup,'כבר יש במשחק'); await dup.context().close();
+ // המנחה מסמן מי כלת יום ההולדת: קודם טעות, ואז תיקון
+ await nx(); await has(host,'להתחיל בלי לסמן'); await shot(host,'03a-unmarked');
+ await host.click('.chip button:has-text("אמא")'); await has(ima,'שאלה סודית'); await ima.fill('#sec','טעות'); await ima.click('button:has-text("בסוד")'); await has(host,'אמא כבר כתבה');
+ await host.click('.chip button:has-text("תמר")'); await has(noa,'שאלה סודית'); await has(host,'ועוד לא ענתה'); await sleep(200); assert(!(await txt(ima)).includes('שאלה סודית'));
  await noa.fill('#sec','הצחוק שלה'); await noa.click('button:has-text("בסוד")'); await has(noa,'נשמרה'); await shot(noa,'03-secret');
  await has(host,'כבר כתבה'); await shot(host,'04-lobby');
- const nx=async()=>host.click('[data-act=next]');
  const ans=async(p,t)=>{await p.fill('#ans',t);await p.click('button:has-text("שליחה")');await has(p,'התקבלה')};
  const pts=async p=>parseInt(await p.locator('[data-live=pts]').innerText());
  const exp=async(m)=>{for(const[p,v]of m){await p.waitForFunction(v=>parseInt(document.querySelector('[data-live=pts]')?.innerText)===v,v,{timeout:5000}).catch(async()=>{throw new Error(p.n+' expected '+v+' got '+await pts(p))})}};
@@ -53,5 +57,15 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  await host2.click('[data-act=next]'); await has(ruti,'אלופי'); await sleep(900); await ruti.screenshot({path:'shots/18-end.png'});
  const all=await Promise.all([ima,noa,dani,host2].map(p=>p.locator('.podium').innerText())); assert(all.every(x=>x===all[0]));
  for(const p of [...P,host2]) { const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); assert(o<=0,p.n+' overflow '+o); }
+ // משחק נוסף עם אותם אנשים: הכול מתאפס, הסימון נשאר, ושאלה שהשתנתה מגיעה לכולם
+ await host2.click('[data-act=ng]'); await sleep(150); await shot(host2,'19-newgame'); await host2.click('[data-act=again]');
+ for(const p of P) await has(p,'נכנסת'); assert.equal(await host2.locator('.conf').count(),0); await has(noa,'שאלה סודית'); assert.equal(await noa.inputValue('#sec'),''); await has(host2,'ועוד לא ענתה');
+ await host2.click('summary:has-text("שינוי השאלות")'); await host2.fill('#q0','משהו שיש במקרר'); await host2.click('button:has-text("שמירת השאלות")'); await has(host2,'השאלות נשמרו'); await shot(host2,'20-lobby2');
+ await noa.fill('#sec','חדש'); await noa.click('button:has-text("בסוד")'); await has(host2,'כבר כתבה');
+ await host2.click('[data-act=next]'); await has(ima,'משהו שיש במקרר'); await exp([[ima,0],[noa,0]]);
+ await ans(host2,'חלב'); for(const [p,t] of [[ima,'חלב'],[aba,'ביצים'],[noa,'טחינה'],[dani,'חומוס'],[ruti,'לימון']]) await ans(p,t);
+ await shot(host2,'21-ask-host'); await host2.click('[data-act=next]'); await exp([[ima,3],[host2,3],[aba,5],[noa,5]]);
+ // קישור חדש לגמרי: חוזרים לפתיחה, והשאלות ששונו נשמרו
+ await host2.click('[data-act=ng]'); await host2.click('[data-act=new]'); await host2.waitForSelector('#hn'); assert.equal(await host2.inputValue('#q0'),'משהו שיש במקרר');
  console.log(all[0].replace(/\n/g,' ')); console.log('errors',errs); await b.close(); srv.kill(); process.exit(errs.length?1:0);
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

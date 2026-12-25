@@ -71,8 +71,15 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
 .people{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--sage);font-weight:700;border-radius:6px;padding:7px 13px;display:inline-flex;align-items:center;gap:6px;line-height:1.25;overflow-wrap:anywhere}
-.chip button{all:unset;cursor:pointer;width:34px;height:34px;margin:-7px 0 -7px -11px;display:grid;place-items:center;font-size:21px;color:var(--mute)}
+.chip.pick{padding:0;gap:0}
+.chip button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:7px 15px;display:grid;place-items:center;border-radius:6px}
+.chip .x{padding:7px 11px 7px 13px;margin-inline-start:-8px;font-size:21px;color:var(--mute)}
+.chip button:disabled{cursor:default}
 .chip button:focus-visible{outline:3px solid var(--amber)}
+.chip.bd{background:var(--ripe);color:#fff}.chip.bd .x{color:#f0d3c4}
+.manage{margin-top:auto;padding-top:18px;display:grid;gap:14px}.manage+.host{margin-top:0}
+.manage details .stack{padding-bottom:16px}
+.ask{background:var(--sage);margin:0 calc(var(--gut)*-1);padding:20px var(--gut)}
 
 /* התשובה הסודית: תמר בשל */
 .ripe{background:var(--ripe);color:#fff;margin:0 calc(var(--gut)*-1);padding:24px var(--gut) 26px;display:grid;gap:14px}
