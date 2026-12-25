@@ -1,0 +1,431 @@
+/* ---------- חוקי המשחק (פונקציות טהורות) ---------- */
+const DEFAULT_QS = [
+  ['נוסטלגיה', 'משהו שהיה בכל בית בישראל לפני 30 שנה'],
+  ['נוסטלגיה', 'חטיף ישראלי מהילדות'],
+  ['נוסטלגיה', 'תוכנית טלוויזיה שהייתה פופולרית בשנות ה-90'],
+  ['גיל 40', 'משהו שאנשים מתחילים להעריך רק אחרי גיל 40'],
+  ['גיל 40', 'תירוץ מקורי לא לצאת מהבית בערב'],
+  ['גיל 40', 'משהו שהיית עושה בגיל 20 והיום לא היית מעז/ה לעשות'],
+  ['כלת יום ההולדת', 'משהו ש{שם} כנראה לעולם לא תסכים לעשות'],
+  ['כלת יום ההולדת', 'דבר שהכי מאפיין את {שם}, אבל לא כולם היו חושבים עליו'],
+];
+
+// משווה תשובות בלי להתחשב בניקוד, פיסוק, כתיב מלא/חסר, אותיות סופיות וה' הידיעה
+function norm(s) {
+  const raw = String(s).normalize('NFKC').toLowerCase().trim();
+  let t = raw.replace(/[\u0591-\u05C7]/g, '').replace(/[^\p{L}\p{N}\s]/gu, '')
+    .replace(/[ךםןףץ]/g, c => 'כמנפצ'['ךםןףץ'.indexOf(c)])
+    .replace(/וו+/g, 'ו').replace(/יי+/g, 'י').replace(/\s+/g, ' ').trim();
+  if (t.length >= 4 && t[0] === 'ה') t = t.slice(1);
+  return t || raw;
+}
+function lev(a, b) {
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i];
+    for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1]));
+    p = c;
+  }
+  return p[b.length];
+}
+function similar(a, b) {
+  a = norm(a); b = norm(b);
+  const m = Math.min(a.length, b.length);
+  if (m >= 3 && (a.includes(b) || b.includes(a))) return true;
+  return m >= 4 && lev(a, b) <= (m >= 8 ? 2 : 1);
+}
+// S.A[q] = שורות של [מזהה שחקן, טקסט, מפתח קבוצה]
+function groups(S, q) {
+  const m = new Map();
+  for (const [id, t, k] of S.A[q] || []) {
+    if (!m.has(k)) m.set(k, { k, t, ids: [], ts: [] });
+    const g = m.get(k); g.ids.push(id); if (!g.ts.includes(t)) g.ts.push(t);
+  }
+  const last = q === S.qs.length - 1;
+  for (const g of m.values()) {
+    const n = g.ids.length;
+    g.void = (S.bad[q] || []).includes(g.k);
+    g.hit = last && !!S.sec && S.match === g.k;
+    g.pts = g.void ? 0 : g.hit ? 10 : n === 1 ? 5 : n === 2 ? 3 : 1;
+  }
+  return [...m.values()].sort((a, b) => b.pts - a.pts || a.t.localeCompare(b.t, 'he'));
+}
+function board(S) {
+  const T = new Map(S.players.map(p => [p.id, { ...p, pts: 0, rare: 0 }]));
+  S.A.forEach((_, q) => groups(S, q).forEach(g => g.ids.forEach(id => {
+    const r = T.get(id); if (r) { r.pts += g.pts; if (g.pts >= 5) r.rare++; }
+  })));
+  const L = [...T.values()].sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name, 'he'));
+  L.forEach((r, i) => r.rank = i && L[i - 1].pts === r.pts ? L[i - 1].rank : i + 1);
+  return L;
+}
+
+/* ---------- עזרים ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+const app = document.getElementById('app'), netBar = document.getElementById('net');
+const TINT = ['#ffe53b', '#ff9cc4', '#8fdcff', '#ffbe6b', '#cdbbff', '#9ef0d3', '#ffffff', '#ffb0a3'];
+
+/* ---------- תקשורת: שני שרתים ציבוריים במקביל, תוכן מוצפן במפתח שבקישור ---------- */
+const BROKERS = window.NADIR_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const Net = {
+  cs: [], base: '', key: null, h: null,
+  async open(room, host, h) {
+    this.h = h; this.host = host;
+    const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+    this.base = 'nadir40/' + [...(await sha('id:' + room)).slice(0, 10)].map(b => b.toString(16).padStart(2, '0')).join('');
+    this.key = await crypto.subtle.importKey('raw', await sha('key:' + room), 'AES-GCM', false, ['encrypt', 'decrypt']);
+    this.dial();
+  },
+  dial() {
+    this.cs.forEach(c => c.end(true));
+    this.cs = BROKERS.map(url => {
+      const c = mqtt.connect(url, { clientId: 'nd' + rnd(14), keepalive: 20, reconnectPeriod: 1500, connectTimeout: 8000, clean: true });
+      c.on('connect', () => {
+        const t = this.host ? ['/s', '/hi', '/p/+'] : ['/s'];
+        c.subscribe(t.map(x => this.base + x), { qos: 1 }, () => this.h.ready());
+        this.h.link();
+      });
+      c.on('close', () => this.h.link());
+      c.on('error', () => {});
+      c.on('message', async (topic, buf) => {
+        const sub = topic.slice(this.base.length + 1);
+        if (!buf.length) return;
+        try {
+          const raw = Uint8Array.from(atob(buf.toString()), x => x.charCodeAt(0));
+          const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, this.key, raw.slice(12))));
+          if (sub === 's') this.h.state(o); else if (sub === 'hi') this.h.hi(); else this.h.doc(o);
+        } catch {}
+      });
+      return c;
+    });
+  },
+  get up() { return this.cs.some(c => c.connected); },
+  async send(sub, obj, retain = true) {
+    if (!this.key) return;
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, new TextEncoder().encode(JSON.stringify(obj))));
+    let s = ''; for (const b of iv) s += String.fromCharCode(b); for (const b of ct) s += String.fromCharCode(b);
+    const msg = btoa(s);
+    this.cs.forEach(c => c.connected && c.publish(this.base + '/' + sub, msg, { qos: 1, retain }));
+  },
+  wipe(ids) { this.cs.forEach(c => c.connected && ['s', ...ids.map(i => 'p/' + i)].forEach(x => c.publish(this.base + '/' + x, '', { qos: 1, retain: true }))); },
+};
+
+/* ---------- מצב ---------- */
+let room = '', isHost = false, me = null, S = null, docs = new Map();
+let edit = false, sel = new Set(), nope = new Set(), arm = false, err = '', startAt = 0, startQ = '', formClash = null;
+const save = () => room && store.set('nadir:' + room, { me, isHost, S: isHost ? S : null, docs: isHost ? [...docs.values()] : null, at: Date.now() });
+const link = () => location.href.split('#')[0] + '#' + room;
+const qText = i => S.qs[i][1].replaceAll('{שם}', S.bday);
+const lastQ = () => S.qs.length - 1;
+const nameOf = id => S.players.find(p => p.id === id)?.name || '';
+const inGame = () => me && S && S.players.some(p => p.id === me.id);
+const acked = () => S?.players.find(p => p.id === me?.id)?.t === me?.t;
+const secretDoc = () => [...docs.values()].find(d => d.b && !S.out.includes(d.id));
+
+/* ---------- צד המנחה: הטלפון שלו מחזיק את המשחק ---------- */
+let pubT = 0;
+function push() { // שינוי במשחק
+  S.v = Math.max(S.v + 1, Date.now()); save(); paint(); sendSoon();
+}
+function sendSoon() { if (!pubT) pubT = setTimeout(() => { pubT = 0; Net.send('s', S); }, 120); }
+function sync() { // בונה את רשימת השחקנים ומי ענה מתוך מה שהגיע מהטלפונים
+  const L = [...docs.values()].filter(d => !S.out.includes(d.id)).sort((a, b) => a.j - b.j);
+  S.players = L.map(d => ({ id: d.id, name: d.name, b: d.b ? 1 : 0, t: d.t }));
+  S.done = S.phase === 'ask' ? L.filter(d => d.ans[S.q]).map(d => d.id) : [];
+}
+function gotDoc(d) {
+  if (!isHost || !d?.id || typeof d.name !== 'string' || !d.ans) return;
+  const old = docs.get(d.id);
+  if (old && old.t >= d.t) { if (S) sendSoon(); return; }
+  docs.set(d.id, d);
+  if (!S) return;
+  // תשובה שיצאה רגע לפני החשיפה והתעכבה בדרך
+  if (S.phase === 'show' && Date.now() - S.shown < 4000 && d.ans[S.q] && !S.sec && !(d.b && S.q === lastQ()) && !S.A[S.q].some(r => r[0] === d.id))
+    S.A[S.q].push([d.id, d.ans[S.q], norm(d.ans[S.q])]);
+  sync(); push();
+}
+function ask(q) { S.phase = 'ask'; S.q = q; S.at = Date.now(); sync(); push(); }
+function reveal() {
+  const last = S.q === lastQ();
+  S.A[S.q] = [...docs.values()].filter(d => d.ans[S.q] && !S.out.includes(d.id) && !(last && d.b)).map(d => [d.id, d.ans[S.q], norm(d.ans[S.q])]);
+  S.phase = 'show'; S.shown = Date.now(); sel.clear(); sync(); push();
+}
+function showSecret(t) {
+  S.sec = t; const n = norm(t);
+  S.match = t ? (S.A[S.q].find(r => norm(r[1]) === n)?.[2] ?? null) : null;
+  sel.clear(); push();
+}
+function next() {
+  if (S.phase === 'lobby') return ask(0);
+  if (S.phase === 'ask') {
+    if (S.done.length < S.players.length && !arm) { arm = true; paint(); setTimeout(() => { arm = false; paint(); }, 5000); return; }
+    arm = false; return reveal();
+  }
+  if (S.phase === 'show') {
+    if (S.q === lastQ()) {
+      if (S.sec == null) return showSecret(secretDoc()?.ans[S.q] || '');
+      S.phase = 'end'; return push();
+    }
+    if (S.qs[S.q + 1][0] !== S.qs[S.q][0]) { S.phase = 'board'; return push(); }
+  }
+  ask(S.q + 1);
+}
+function merge(keys) {
+  const G = groups(S, S.q).filter(g => keys.includes(g.k)).sort((a, b) => b.ids.length - a.ids.length);
+  if (G.length < 2) return;
+  const to = G[0].k;
+  S.A[S.q].forEach(r => { if (keys.includes(r[2])) r[2] = to; });
+  if (keys.includes(S.match)) S.match = to;
+  sel.clear(); push();
+}
+function split(k) {
+  const R = S.A[S.q].filter(r => r[2] === k), ks = new Set(R.map(r => norm(r[1])));
+  R.forEach(r => r[2] = ks.size > 1 ? norm(r[1]) : '#' + r[0]);
+  if (S.match === k && !S.A[S.q].some(r => r[2] === k)) S.match = null;
+  sel.clear(); push();
+}
+
+/* ---------- צד השחקן ---------- */
+function sendMe(fresh) {
+  if (!me) return;
+  if (fresh) { me.t = Math.max(Date.now(), (me.t || 0) + 1); save(); }
+  if (isHost) gotDoc(clone(me));
+  Net.send('p/' + me.id, me);
+}
+const handlers = {
+  state(o) {
+    if (S && o.v <= S.v) return;
+    if (isHost) { // רק אחרי מעבר לטלפון אחר
+      S = o; o.players.forEach((p, i) => docs.has(p.id) || docs.set(p.id, { id: p.id, name: p.name, b: p.b, j: i, t: 0, ans: {} }));
+      me ||= clone(docs.get(o.host.id));
+      sync(); save(); return paint();
+    }
+    const was = S && S.phase + S.q;
+    S = o;
+    if (was && was !== S.phase + S.q) { edit = false; err = ''; if (S.phase === 'ask') { startQ = 'ask' + S.q; startAt = Date.now(); try { navigator.vibrate?.(60); } catch {} } }
+    paint();
+  },
+  doc: d => { gotDoc(d); if (isHost && S && me && d.id === me.id && d.t > me.t) { me = clone(d); save(); paint(); } },
+  hi() { if (isHost && S) sendSoon(); },
+  ready() { if (isHost && S) sendSoon(); else Net.send('hi', { t: Date.now() }, false); if (me) isHost ? Net.send('p/' + me.id, me) : sendMe(); },
+  link: () => netState(),
+};
+let downSince = Date.now();
+function netState() { if (Net.up) downSince = 0; else downSince ||= Date.now(); netBar.hidden = !room || !downSince || Date.now() - downSince < 2500; }
+setInterval(() => {
+  if (!room || document.hidden) return;
+  netState();
+  if (!Net.up) return;
+  if (isHost) S && Net.send('s', S);              // פעימה: מי שפספס הודעה מתעדכן
+  else if (!S) Net.send('hi', { t: 1 }, false);
+  else if (me && !acked()) sendMe();              // שולחים שוב עד שהמנחה מאשר
+}, 3000);
+let hidAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hidAt = Date.now(); return; }
+  if (room && Date.now() - hidAt > 4000) Net.dial(); // טלפון שנרדם: מתחברים מחדש מיד
+  wake();
+});
+window.addEventListener('online', () => room && Net.dial());
+let lock = null;
+async function wake() { try { if (room && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen'); } catch {} }
+
+/* ---------- מסכים ---------- */
+const chips = () => S.players.map((p, i) => `<span class="chip" style="--c:${TINT[i % 8]}">${esc(p.name)}${isHost && p.id !== me?.id ? `<button data-act="kick" data-id="${esc(p.id)}" aria-label="הוצאת ${esc(p.name)} מהמשחק">×</button>` : ''}</span>`).join('');
+const names = ids => ids.map(i => esc(nameOf(i))).filter(Boolean).join(', ');
+const myPts = () => board(S).find(r => r.id === me?.id)?.pts ?? 0;
+const top = t => `<div class="top"><span>${t}</span><span class="me" data-live="pts"></span></div>`;
+const ART = document.getElementById('art').innerHTML;
+const hero = mini => `<header class="hero${mini ? ' mini' : ''}">${mini ? '' : ART}<div class="logo"><h1>נדיר</h1></div><p class="sub">ספיישל יום הולדת 40</p></header>`;
+const PTS = `<div class="pts"><div><b>5</b>רק אדם אחד כתב</div><div><b>3</b>שניים כתבו</div><div><b>1</b>שלושה ומעלה</div></div>`;
+const secretCard = () => `<form class="card foil" data-form="secret"><h3>שאלה סודית, רק בשבילך</h3><p class="soft">בשאלה האחרונה כולם יקבלו: „${esc(qText(lastQ()))}”. מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>
+<label for="sec">התשובה שלך<input type="text" id="sec" maxlength="40" autocomplete="off" value="${esc(me.ans[lastQ()] || '')}"></label><button>${me.ans[lastQ()] ? 'עדכון התשובה' : 'שמירה בסוד'}</button><p class="soft" data-live="secok"></p></form>`;
+
+function answers(q, act) {
+  return groups(S, q).map((g, i) => {
+    const tag = act ? 'button' : 'div';
+    return `<${tag} class="a p${g.pts}${act && sel.has(g.k) ? ' on' : ''}" style="--i:${i}"${act ? ` data-act="pick" data-k="${esc(g.k)}" aria-pressed="${sel.has(g.k)}"` : ''}><span><strong>${esc(g.ts.join(' / '))}</strong><small>${names(g.ids)}</small></span><b>${g.pts}</b></${tag}>`;
+  }).join('') || '<p class="soft">אף אחד לא ענה על השאלה הזו.</p>';
+}
+function rank(L) {
+  const max = Math.max(1, ...L.map(r => r.pts));
+  return `<ol class="rank">${L.map(r => `<li class="${r.id === me?.id ? 'me' : ''}"><i style="width:${r.pts / max * 100}%"></i><em>${r.rank}</em><span>${esc(r.name)}</span><b>${r.pts}</b></li>`).join('')}</ol>`;
+}
+
+function view() {
+  if (!room) {
+    const g = store.get('nadir:last');
+    return ['home', `${hero()}<p>כולם עונים על אותה שאלה, כל אחד מהטלפון שלו. ככל שפחות אנשים כתבו את התשובה שלכם, כך היא שווה יותר.</p>${PTS}
+${g ? `<button class="alt" data-act="resume">חזרה למשחק שפתחת</button>` : ''}
+<form data-form="create"><label for="hn">השם שלך, המנחה<input type="text" id="hn" maxlength="16" autocomplete="off" required></label>
+<label for="bn">השם של כלת יום ההולדת<input type="text" id="bn" maxlength="16" autocomplete="off" value="תמר" required></label>
+<details><summary>שינוי השאלות והזמן</summary><div class="stack"><label for="secs">זמן לכל שאלה<select id="secs"><option value="30">30 שניות</option><option value="45" selected>45 שניות</option><option value="60">דקה</option><option value="0">בלי שעון</option></select></label>
+${DEFAULT_QS.map((q, i) => `${!i || DEFAULT_QS[i - 1][0] !== q[0] ? `<h3>${q[0]}</h3>` : ''}<input type="text" id="q${i}" maxlength="110" aria-label="שאלה ${i + 1}" value="${esc(q[1])}">`).join('')}
+<p class="soft">במקום {שם} יופיע השם של כלת יום ההולדת. השאלה האחרונה היא זו עם התשובה הסודית.</p></div></details>
+<button>פתיחת משחק</button></form>`];
+  }
+  if (S && me && !isHost && S.out.includes(me.id)) return ['out', `${hero(1)}<p>הוציאו אותך מהמשחק. אם זו טעות, אפשר להיכנס שוב.</p><button data-act="rejoin">כניסה מחדש</button>`];
+  if (!me) {
+    if (isHost) return ['load', `${hero(1)}<p>טוען את המשחק מהטלפון הקודם…</p>`];
+    return ['join', `${hero()}<form data-form="join"><label for="jn">איך קוראים לך?<input type="text" id="jn" maxlength="16" autocomplete="off" required></label><div data-live="bday"></div><div data-live="err"></div><button>נכנסים למשחק</button></form>
+<p>כותבים תשובה שאף אחד אחר לא יחשוב עליה.</p>${PTS}`];
+  }
+  if (!S || (!isHost && !inGame())) return ['wait', `${hero(1)}<h2>שלום ${esc(me.name)}</h2><p data-live="wait"></p>`];
+
+  const hostBar = (label, extra = '') => isHost ? `<div class="host">${extra}<button data-act="next" data-live="next">${label}</button></div>` : '';
+  if (S.phase === 'lobby') return ['lobby' + (me.b ? 'b' : ''), isHost
+    ? `${hero(1)}<div class="card"><h3>מצטרפים בסריקה או בקישור</h3><div class="qr">${qr(link())}</div>
+<div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('משחקים נדיר! נכנסים מכאן: ' + link())}">שליחה בוואטסאפ</a><button class="line" data-act="copy">העתקת הקישור</button></div></div>
+<h3 data-live="count"></h3><div class="people" data-live="chips"></div>
+<details><summary>ואם הטלפון שלי נתקע?</summary><div class="stack"><p>שמרו עכשיו את קישור הניהול, למשל בהודעה לעצמכם. פתיחה שלו בטלפון אחר ממשיכה את המשחק מאותה נקודה.</p><button class="line" data-act="copyhost">העתקת קישור הניהול</button></div></details>
+<div class="grow"></div>${hostBar('מתחילים', '<p class="soft" data-live="secstat"></p>')}`
+    : `${hero(1)}<div><h2>${esc(me.name)}, נכנסת!</h2><p class="soft">ברגע שהמשחק יתחיל, השאלה הראשונה תופיע כאן.</p></div>${me.b ? secretCard() : ''}<h3 data-live="count"></h3><div class="people" data-live="chips"></div>`];
+
+  if (S.phase === 'ask') {
+    const q = S.q, sec = me.b && q === lastQ(), a = me.ans[q], open = edit || !a;
+    const body = sec ? secretCard() : open
+      ? `<form data-form="answer"><label for="ans" class="soft">התשובה שלך<input type="text" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" value="${esc(a || '')}"></label><button>שליחה</button><p class="err" id="late" hidden>הזמן נגמר, שולחים עכשיו!</p></form>`
+      : `<div class="sent"><span data-live="ok"></span><b>${esc(a)}</b></div><button class="line" data-act="edit">שינוי התשובה</button>`;
+    return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}${S.secs ? '<div class="time"><i id="bar"></i></div>' : ''}<div class="stack"><p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p></div>${body}<p class="soft" data-live="count"></p>${hostBar('', '<p class="soft" data-live="miss"></p>')}`];
+  }
+  if (S.phase === 'show') {
+    const q = S.q, last = q === lastQ(), need = isHost && last && S.sec == null && !secretDoc()?.ans[q];
+    return [`show${q}${need ? 'n' : ''}`, `${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="q sm">${esc(qText(q))}</p><div class="mine" data-live="mine"></div>${last ? '<div data-live="secret"></div>' : ''}
+<div class="ans pop" data-live="ans"></div>
+${isHost ? `<div class="host"><div class="stack" data-live="tools"></div>${need ? `<form data-form="typed"><label for="ts">${esc(S.bday)} עוד לא כתבה תשובה סודית. אפשר להקליד בשמה:<input type="text" id="ts" maxlength="40" autocomplete="off"></label><button>חשיפה</button></form>` : '<button data-act="next" data-live="next"></button>'}</div>` : ''}`];
+  }
+  if (S.phase === 'board') return ['board' + S.q, `${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h2>לוח התוצאות</h2><div data-live="rank"></div>${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`)}`];
+
+  return ['end', `<h2 style="text-align:center">אלופי הנדירות</h2><div data-live="podium"></div><div data-live="rank"></div><div data-live="rare"></div>
+<details><summary>כל התשובות מהמשחק</summary><div class="stack">${S.qs.map((_, i) => `<h3>${esc(qText(i))}</h3><div class="ans">${answers(i)}</div>`).join('')}</div></details>${isHost ? '<button class="line" data-act="new">משחק חדש</button>' : ''}`];
+}
+
+const LIVE = {
+  pts: () => `${myPts()} נק׳`,
+  chips, err: () => err ? `<p class="err">${esc(err)}</p>${formClash ? `<button type="button" class="line" data-act="takeover" style="margin-top:10px;width:100%">זה אני, להמשיך מאיפה שהייתי</button>` : ''}` : '',
+  wait: () => S ? 'מכניסים אותך…' : 'מתחברים למשחק. אם זה לוקח יותר מחצי דקה, בקשו מהמנחה לפתוח את המשחק בטלפון שלו.',
+  bday: () => S && !S.players.some(p => p.b) ? `<label class="check" for="isb"><input type="checkbox" id="isb">אני ${esc(S.bday)}, כלת יום ההולדת</label>` : '',
+  count: () => S.phase === 'ask' ? `ענו ${S.done.length} מתוך ${S.players.length}` : S.players.length === 1 ? 'משתתף אחד בפנים' : `${S.players.length} משתתפים בפנים`,
+  ok: () => acked() ? 'התשובה התקבלה' : 'שולחים…',
+  secok: () => me.ans[lastQ()] ? (acked() ? 'התשובה הסודית נשמרה.' : 'שולחים…') : '',
+  secstat: () => { const d = secretDoc(); return d ? (d.ans[lastQ()] ? `${esc(S.bday)} כבר כתבה את התשובה הסודית.` : `${esc(S.bday)} בפנים, ועוד לא כתבה את התשובה הסודית.`) : `${esc(S.bday)} עוד לא נכנסה. בכניסה עליה לסמן שהיא כלת יום ההולדת.`; },
+  miss: () => { const m = S.players.filter(p => !S.done.includes(p.id)).map(p => p.id); return m.length ? 'מחכים ל: ' + names(m) : 'כולם ענו.'; },
+  mine: () => {
+    if (S.q === lastQ() && me.b) return S.sec == null ? 'הפעם כולם ניסו לנחש אותך.' : `<b>${groups(S, S.q).find(g => g.hit)?.ids.length || 0}</b> ניחשו בדיוק מה שכתבת`;
+    const g = groups(S, S.q).find(g => g.ids.includes(me.id));
+    if (!g) return 'לא שלחת תשובה בשאלה הזו.';
+    const n = g.ids.length;
+    return `<b>${g.pts}</b><span>${g.void ? 'התשובה נפסלה' : g.hit ? `בדיוק מה ש${esc(S.bday)} כתבה!` : n === 1 ? 'נדיר! אף אחד אחר לא כתב את זה' : n === 2 ? `גם ${names(g.ids.filter(i => i !== me.id))} כתב/ה את זה` : `עוד ${n - 1} חשבו כמוך`}</span>`;
+  },
+  secret: () => `<div class="card foil"><h3>התשובה הסודית של ${esc(S.bday)}</h3><p class="q">${S.sec == null ? '?' : S.sec ? esc(S.sec) : 'נשארה סודית'}</p>${S.sec ? `<p class="soft">${S.match ? `${names(groups(S, S.q).find(g => g.k === S.match)?.ids || [])}: 10 נקודות` : 'אף אחד לא כתב בדיוק את זה.'}</p>` : ''}</div>`,
+  ans: () => answers(S.q, isHost),
+  tools: () => {
+    const G = groups(S, S.q), ks = [...sel].filter(k => G.some(g => g.k === k)), one = ks.length === 1 && G.find(g => g.k === ks[0]);
+    if (ks.length) return `<div class="row">${ks.length > 1 ? '<button class="line" data-act="merge">לאחד, זה אותו דבר</button>' : ''}${one && one.ids.length > 1 ? '<button class="line" data-act="split">להפריד</button>' : ''}${one ? `<button class="line" data-act="bad">${one.void ? 'להחזיר ניקוד' : 'לפסול תשובה'}</button>` : ''}${one && S.sec ? `<button class="line" data-act="match">${one.hit ? `לא מה ש${esc(S.bday)} כתבה` : `זה מה ש${esc(S.bday)} כתבה`}</button>` : ''}</div>`;
+    for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
+      const id = [G[i].k, G[j].k].sort().join('|');
+      if (!nope.has(S.q + id) && !G[i].void && !G[j].void && G[i].ts.some(a => G[j].ts.some(b => similar(a, b))))
+        return `<div class="tip"><span>אותו דבר? <strong>${esc(G[i].t)}</strong> וגם <strong>${esc(G[j].t)}</strong></span><button data-act="yes" data-a="${esc(G[i].k)}" data-b="${esc(G[j].k)}">לאחד</button><button class="line" data-act="no" data-k="${esc(S.q + id)}">לא</button></div>`;
+    }
+    return G.length ? '<p class="soft">הקישו על תשובות כדי לאחד אותן או לפסול.</p>' : '';
+  },
+  next: () => S.phase === 'lobby' ? 'מתחילים' : S.phase === 'board' ? `לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`
+    : S.phase === 'ask' ? (S.done.length >= S.players.length ? 'כולם ענו, חושפים' : arm ? `עוד ${S.players.length - S.done.length} לא ענו. לחשוף בכל זאת?` : 'חשיפת התשובות')
+    : S.q === lastQ() ? (S.sec == null ? `מה ${esc(S.bday)} כתבה?` : 'לתוצאות הסופיות') : S.qs[S.q + 1][0] !== S.qs[S.q][0] ? 'ללוח התוצאות' : 'לשאלה הבאה',
+  rank: () => rank(S.phase === 'end' ? board(S).slice(3) : board(S)),
+  podium: () => { const L = board(S).slice(0, 3); return `<div class="podium">${[1, 0, 2].map(i => L[i] ? `<div class="g${i + 1}"><em>${L[i].rank}</em><strong>${esc(L[i].name)}</strong><span>${L[i].pts} נק׳</span></div>` : '<span></span>').join('')}</div>`; },
+  rare: () => { const L = board(S), m = Math.max(0, ...L.map(r => r.rare)); return m ? `<div class="mine"><b>${m}</b><span>תשובות נדירות, הכי הרבה במשפחה: ${names(L.filter(r => r.rare === m).map(r => r.id))}</span></div>` : ''; },
+};
+
+let curKey = '';
+function paint() {
+  const [k, html] = view();
+  if (k !== curKey) {
+    curKey = k; app.innerHTML = html; scrollTo(0, 0);
+    setTimeout(() => app.querySelector('.pop')?.classList.remove('pop'), 2600);
+    if (k === 'end') confetti();
+  }
+  for (const el of app.querySelectorAll('[data-live]')) {
+    const h = LIVE[el.dataset.live]();
+    if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  }
+  tick();
+}
+function tick() {
+  const b = document.getElementById('bar'); if (!b || !S?.secs) return;
+  const t0 = startQ === 'ask' + S.q ? startAt : S.at;
+  const late = document.getElementById('late'); if (late) late.hidden = (Date.now() - t0) / 1000 < S.secs;
+  b.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - (Date.now() - t0) / 1000 / S.secs))})`;
+}
+setInterval(tick, 300);
+function qr(t) { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ scalable: true, margin: 0 }); }
+function confetti() {
+  const d = document.createElement('div'); d.className = 'conf';
+  d.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${TINT[i % 6]};animation-duration:${2.6 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.2}s;--r:${Math.random() * 1400 - 700}deg"></i>`).join('');
+  document.body.append(d); setTimeout(() => d.remove(), 7000);
+}
+async function copy(btn, text) {
+  const was = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'הועתק'; setTimeout(() => btn.textContent = was, 1600); }
+  catch { btn.outerHTML = `<input type="text" readonly value="${esc(text)}" aria-label="קישור" dir="ltr">`; }
+}
+
+/* ---------- פעולות ---------- */
+const ACT = {
+  next, edit() { edit = true; paint(); },
+  resume() { location.hash = store.get('nadir:last'); },
+  copy: b => copy(b, link()), copyhost: b => copy(b, link() + '.h'),
+  kick(b) { S.out.push(b.dataset.id); sync(); push(); },
+  pick(b) { const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); paint(); },
+  merge() { merge([...sel]); }, split() { split([...sel][0]); },
+  yes: b => merge([b.dataset.a, b.dataset.b]), no(b) { nope.add(b.dataset.k); paint(); },
+  bad() { const k = [...sel][0], L = S.bad[S.q] ||= []; L.includes(k) ? L.splice(L.indexOf(k), 1) : L.push(k); sel.clear(); push(); },
+  match() { const k = [...sel][0]; S.match = S.match === k ? null : k; sel.clear(); push(); },
+  rejoin() { me = null; save(); paint(); },
+  takeover() { me = { id: formClash.id, name: formClash.name, b: formClash.b, j: Date.now(), t: 0, ans: {} }; formClash = null; err = ''; sendMe(true); paint(); },
+  new() { Net.wipe([...docs.keys()]); store.del('nadir:last'); setTimeout(() => { location.href = location.href.split('#')[0]; }, 500); },
+};
+const val = id => (document.getElementById(id)?.value || '').replace(/\s+/g, ' ').trim();
+const FORM = {
+  create() {
+    const name = val('hn'), bday = val('bn'); if (!name || !bday) return;
+    const qs = DEFAULT_QS.map((q, i) => [q[0], val('q' + i)]).filter(q => q[1]); if (!qs.length) return;
+    room = rnd(10); isHost = true; const now = Date.now();
+    me = { id: rnd(8), name, b: 0, j: now, t: now, ans: {} };
+    S = { v: 1, host: { id: me.id, name }, bday, qs, secs: +val('secs'), phase: 'lobby', q: -1, at: 0, shown: 0, players: [], done: [], out: [], A: [], bad: {}, sec: null, match: null };
+    docs.set(me.id, clone(me)); sync(); store.set('nadir:last', room);
+    history.replaceState(null, '', '#' + room); push(); connect();
+  },
+  join() {
+    const name = val('jn'), b = document.getElementById('isb')?.checked ? 1 : 0; if (!name) return;
+    formClash = S?.players.find(p => norm(p.name) === norm(name)) || null;
+    if (formClash) { err = `כבר יש במשחק ${formClash.name}. אם זה מישהו אחר, הוסיפו אות או שם משפחה.`; return paint(); }
+    err = ''; me = { id: rnd(8), name, b, j: Date.now(), t: 0, ans: {} }; sendMe(true); paint();
+  },
+  answer() { const a = val('ans'); if (!a) return; me.ans[S.q] = a; edit = false; document.activeElement?.blur(); sendMe(true); paint(); },
+  secret() { const a = val('sec'); if (!a) return; me.ans[lastQ()] = a; document.activeElement?.blur(); sendMe(true); paint(); },
+  typed() { showSecret(val('ts')); },
+};
+app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](b); wake(); });
+app.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dataset.form](); wake(); });
+addEventListener('hashchange', () => location.reload());
+
+function connect() { Net.open(room, isHost, handlers); }
+{
+  const [r, h] = location.hash.slice(1).split('.');
+  if (/^[a-z0-9]{10}$/.test(r)) {
+    room = r; const s = store.get('nadir:' + r);
+    if (s) { me = s.me; isHost = s.isHost; if (isHost) { S = s.S; docs = new Map((s.docs || []).map(d => [d.id, d])); } }
+    if (h === 'h') { if (!isHost) { isHost = true; me = null; S = null; } store.set('nadir:last', r); history.replaceState(null, '', '#' + r); }
+    connect();
+  }
+  paint();
+}
