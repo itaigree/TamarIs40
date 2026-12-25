@@ -70,7 +70,6 @@ const store = {
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 const app = document.getElementById('app'), netBar = document.getElementById('net');
-const TINT = ['#ffe53b', '#ff9cc4', '#8fdcff', '#ffbe6b', '#cdbbff', '#9ef0d3', '#ffffff', '#ffb0a3'];
 
 /* ---------- תקשורת: שני שרתים ציבוריים במקביל, תוכן מוצפן במפתח שבקישור ---------- */
 const BROKERS = window.NADIR_BROKERS || ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
@@ -239,72 +238,79 @@ let lock = null;
 async function wake() { try { if (room && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen'); } catch {} }
 
 /* ---------- מסכים ---------- */
-const chips = () => S.players.map((p, i) => `<span class="chip" style="--c:${TINT[i % 8]}">${esc(p.name)}${isHost && p.id !== me?.id ? `<button data-act="kick" data-id="${esc(p.id)}" aria-label="הוצאת ${esc(p.name)} מהמשחק">×</button>` : ''}</span>`).join('');
+const chips = () => S.players.map(p => `<span class="chip">${esc(p.name)}${isHost && p.id !== me?.id ? `<button data-act="kick" data-id="${esc(p.id)}" aria-label="הוצאת ${esc(p.name)} מהמשחק">×</button>` : ''}</span>`).join('');
 const names = ids => ids.map(i => esc(nameOf(i))).filter(Boolean).join(', ');
 const myPts = () => board(S).find(r => r.id === me?.id)?.pts ?? 0;
 const top = t => `<div class="top"><span>${t}</span><span class="me" data-live="pts"></span></div>`;
-const ART = document.getElementById('art').innerHTML;
-const hero = mini => `<header class="hero${mini ? ' mini' : ''}">${mini ? '' : ART}<div class="logo"><h1>נדיר</h1></div><p class="sub">ספיישל יום הולדת 40</p></header>`;
-const PTS = `<div class="pts"><div><b>5</b>רק אדם אחד כתב</div><div><b>3</b>שניים כתבו</div><div><b>1</b>שלושה ומעלה</div></div>`;
-const secretCard = () => `<form class="card foil" data-form="secret"><h3>שאלה סודית, רק בשבילך</h3><p class="soft">בשאלה האחרונה כולם יקבלו: „${esc(qText(lastQ()))}”. מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>
+const band = (inner, cls = '') => `<header class="band ${cls}">${inner}</header>`;
+const LEVEL = { 0: 'נפסלה', 1: 'שכיח', 3: 'מצוי', 5: 'נדיר' };
+const level = p => p === 10 ? 'כמו ' + esc(S.bday) : LEVEL[p];
+// "תמר מצוי" הוא השם הבוטני של עץ התמר. כאן היא נדירה.
+const hero = mini => `<header class="hero${mini ? ' mini' : ''}">${palm}<div class="logo">${!S || S.bday === 'תמר' ? '<p class="latin">תמר <s>מצוי</s></p>' : ''}<h1>נדיר</h1><p class="sub">משחק ליום הולדת 40</p></div></header>`;
+const KEY = `<ul class="key">${[[5, 'רק אדם אחד כתב'], [3, 'שניים כתבו'], [1, 'שלושה ומעלה כתבו']].map(([n, t]) => `<li>${sprig(n)}<span><strong>${LEVEL[n]}</strong>${t}</span><b>${n}</b></li>`).join('')}</ul>`;
+const secretCard = () => `<form class="ripe" data-form="secret"><h3>שאלה סודית, רק בשבילך</h3><p class="soft">בשאלה האחרונה כולם יקבלו: „${esc(qText(lastQ()))}”. מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>
 <label for="sec">התשובה שלך<input type="text" id="sec" maxlength="40" autocomplete="off" value="${esc(me.ans[lastQ()] || '')}"></label><button>${me.ans[lastQ()] ? 'עדכון התשובה' : 'שמירה בסוד'}</button><p class="soft" data-live="secok"></p></form>`;
 
 function answers(q, act) {
-  return groups(S, q).map((g, i) => {
-    const tag = act ? 'button' : 'div';
-    return `<${tag} class="a p${g.pts}${act && sel.has(g.k) ? ' on' : ''}" style="--i:${i}"${act ? ` data-act="pick" data-k="${esc(g.k)}" aria-pressed="${sel.has(g.k)}"` : ''}><span><strong>${esc(g.ts.join(' / '))}</strong><small>${names(g.ids)}</small></span><b>${g.pts}</b></${tag}>`;
+  const G = groups(S, q); let i = 0;
+  return [10, 5, 3, 1, 0].map(p => {
+    const L = G.filter(g => g.pts === p); if (!L.length) return '';
+    return `<section class="lv"><h3>${sprig(p, p ? '' : 'off')}<span>${level(p)}</span><b>${p === 1 ? 'נקודה אחת' : p + ' נקודות'}</b></h3>${L.map(g => {
+      const tag = act ? 'button' : 'div';
+      return `<${tag} class="a p${p}${act && sel.has(g.k) ? ' on' : ''}" style="--i:${i++}"${act ? ` data-act="pick" data-k="${esc(g.k)}" aria-pressed="${sel.has(g.k)}"` : ''}><strong>${esc(g.ts.join(' / '))}</strong><small>${names(g.ids)}</small></${tag}>`;
+    }).join('')}</section>`;
   }).join('') || '<p class="soft">אף אחד לא ענה על השאלה הזו.</p>';
 }
 function rank(L) {
-  const max = Math.max(1, ...L.map(r => r.pts));
-  return `<ol class="rank">${L.map(r => `<li class="${r.id === me?.id ? 'me' : ''}"><i style="width:${r.pts / max * 100}%"></i><em>${r.rank}</em><span>${esc(r.name)}</span><b>${r.pts}</b></li>`).join('')}</ol>`;
+  const max = Math.max(1, ...board(S).map(r => r.pts));
+  return `<ol class="rank">${L.map(r => `<li class="${r.id === me?.id ? 'me' : ''}"><em>${r.rank}</em><span>${esc(r.name)}<i style="width:${r.pts / max * 100}%"></i></span><b>${r.pts}</b></li>`).join('')}</ol>`;
 }
 
 function view() {
   if (!room) {
     const g = store.get('nadir:last');
-    return ['home', `${hero()}<p>כולם עונים על אותה שאלה, כל אחד מהטלפון שלו. ככל שפחות אנשים כתבו את התשובה שלכם, כך היא שווה יותר.</p>${PTS}
+    return ['home', `${hero()}<p class="lead">כולם עונים על אותה שאלה, כל אחד מהטלפון שלו. ככל שפחות אנשים כתבו את התשובה שלכם, כך היא שווה יותר.</p>
 ${g ? `<button class="alt" data-act="resume">חזרה למשחק שפתחת</button>` : ''}
 <form data-form="create"><label for="hn">השם שלך, המנחה<input type="text" id="hn" maxlength="16" autocomplete="off" required></label>
 <label for="bn">השם של כלת יום ההולדת<input type="text" id="bn" maxlength="16" autocomplete="off" value="תמר" required></label>
 <details><summary>שינוי השאלות והזמן</summary><div class="stack"><label for="secs">זמן לכל שאלה<select id="secs"><option value="30">30 שניות</option><option value="45" selected>45 שניות</option><option value="60">דקה</option><option value="0">בלי שעון</option></select></label>
 ${DEFAULT_QS.map((q, i) => `${!i || DEFAULT_QS[i - 1][0] !== q[0] ? `<h3>${q[0]}</h3>` : ''}<input type="text" id="q${i}" maxlength="110" aria-label="שאלה ${i + 1}" value="${esc(q[1])}">`).join('')}
 <p class="soft">במקום {שם} יופיע השם של כלת יום ההולדת. השאלה האחרונה היא זו עם התשובה הסודית.</p></div></details>
-<button>פתיחת משחק</button></form>`];
+<button>פתיחת משחק</button></form>${KEY}`];
   }
   if (S && me && !isHost && S.out.includes(me.id)) return ['out', `${hero(1)}<p>הוציאו אותך מהמשחק. אם זו טעות, אפשר להיכנס שוב.</p><button data-act="rejoin">כניסה מחדש</button>`];
   if (!me) {
     if (isHost) return ['load', `${hero(1)}<p>טוען את המשחק מהטלפון הקודם…</p>`];
     return ['join', `${hero()}<form data-form="join"><label for="jn">איך קוראים לך?<input type="text" id="jn" maxlength="16" autocomplete="off" required></label><div data-live="bday"></div><div data-live="err"></div><button>נכנסים למשחק</button></form>
-<p>כותבים תשובה שאף אחד אחר לא יחשוב עליה.</p>${PTS}`];
+<p class="lead">כותבים תשובה שאף אחד אחר לא יחשוב עליה.</p>${KEY}`];
   }
-  if (!S || (!isHost && !inGame())) return ['wait', `${hero(1)}<h2>שלום ${esc(me.name)}</h2><p data-live="wait"></p>`];
+  if (!S || (!isHost && !inGame())) return ['wait', `${band(`<h2>שלום ${esc(me.name)}</h2><p class="soft" data-live="wait"></p>`)}`];
 
   const hostBar = (label, extra = '') => isHost ? `<div class="host">${extra}<button data-act="next" data-live="next">${label}</button></div>` : '';
   if (S.phase === 'lobby') return ['lobby' + (me.b ? 'b' : ''), isHost
-    ? `${hero(1)}<div class="card"><h3>מצטרפים בסריקה או בקישור</h3><div class="qr">${qr(link())}</div>
+    ? `${band('<h2>מזמינים את כולם</h2><p class="soft">מצטרפים בסריקה או בקישור.</p>')}<div class="invite"><div class="qr">${qr(link())}</div>
 <div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('משחקים נדיר! נכנסים מכאן: ' + link())}">שליחה בוואטסאפ</a><button class="line" data-act="copy">העתקת הקישור</button></div></div>
 <h3 data-live="count"></h3><div class="people" data-live="chips"></div>
 <details><summary>ואם הטלפון שלי נתקע?</summary><div class="stack"><p>שמרו עכשיו את קישור הניהול, למשל בהודעה לעצמכם. פתיחה שלו בטלפון אחר ממשיכה את המשחק מאותה נקודה.</p><button class="line" data-act="copyhost">העתקת קישור הניהול</button></div></details>
 <div class="grow"></div>${hostBar('מתחילים', '<p class="soft" data-live="secstat"></p>')}`
-    : `${hero(1)}<div><h2>${esc(me.name)}, נכנסת!</h2><p class="soft">ברגע שהמשחק יתחיל, השאלה הראשונה תופיע כאן.</p></div>${me.b ? secretCard() : ''}<h3 data-live="count"></h3><div class="people" data-live="chips"></div>`];
+    : `${band(`<h2>${esc(me.name)}, נכנסת!</h2><p class="soft">ברגע שהמשחק יתחיל, השאלה הראשונה תופיע כאן.</p>`)}${me.b ? secretCard() : ''}<h3 data-live="count"></h3><div class="people" data-live="chips"></div>`];
 
   if (S.phase === 'ask') {
     const q = S.q, sec = me.b && q === lastQ(), a = me.ans[q], open = edit || !a;
     const body = sec ? secretCard() : open
       ? `<form data-form="answer"><label for="ans" class="soft">התשובה שלך<input type="text" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" value="${esc(a || '')}"></label><button>שליחה</button><p class="err" id="late" hidden>הזמן נגמר, שולחים עכשיו!</p></form>`
       : `<div class="sent"><span data-live="ok"></span><b>${esc(a)}</b></div><button class="line" data-act="edit">שינוי התשובה</button>`;
-    return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}${S.secs ? '<div class="time"><i id="bar"></i></div>' : ''}<div class="stack"><p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p></div>${body}<p class="soft" data-live="count"></p>${hostBar('', '<p class="soft" data-live="miss"></p>')}`];
+    return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p>`)}${S.secs ? `<div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<p class="soft" data-live="count"></p>${hostBar('', '<p class="soft" data-live="miss"></p>')}`];
   }
   if (S.phase === 'show') {
     const q = S.q, last = q === lastQ(), need = isHost && last && S.sec == null && !secretDoc()?.ans[q];
-    return [`show${q}${need ? 'n' : ''}`, `${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="q sm">${esc(qText(q))}</p><div class="mine" data-live="mine"></div>${last ? '<div data-live="secret"></div>' : ''}
+    return [`show${q}${need ? 'n' : ''}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="q sm">${esc(qText(q))}</p>`)}<div class="mine" data-live="mine"></div>${last ? '<div data-live="secret"></div>' : ''}
 <div class="ans pop" data-live="ans"></div>
 ${isHost ? `<div class="host"><div class="stack" data-live="tools"></div>${need ? `<form data-form="typed"><label for="ts">${esc(S.bday)} עוד לא כתבה תשובה סודית. אפשר להקליד בשמה:<input type="text" id="ts" maxlength="40" autocomplete="off"></label><button>חשיפה</button></form>` : '<button data-act="next" data-live="next"></button>'}</div>` : ''}`];
   }
-  if (S.phase === 'board') return ['board' + S.q, `${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h2>לוח התוצאות</h2><div data-live="rank"></div>${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`)}`];
+  if (S.phase === 'board') return ['board' + S.q, `${band(`${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h2>לוח התוצאות</h2>`)}<div data-live="rank"></div>${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`)}`];
 
-  return ['end', `<h2 style="text-align:center">אלופי הנדירות</h2><div data-live="podium"></div><div data-live="rank"></div><div data-live="rare"></div>
+  return ['end', `<header class="hero end">${palm}<div class="logo"><h2>אלופי הנדירות</h2></div></header><div data-live="podium"></div><div data-live="rank"></div><div data-live="rare"></div>
 <details><summary>כל התשובות מהמשחק</summary><div class="stack">${S.qs.map((_, i) => `<h3>${esc(qText(i))}</h3><div class="ans">${answers(i)}</div>`).join('')}</div></details>${isHost ? '<button class="line" data-act="new">משחק חדש</button>' : ''}`];
 }
 
@@ -323,9 +329,9 @@ const LIVE = {
     const g = groups(S, S.q).find(g => g.ids.includes(me.id));
     if (!g) return 'לא שלחת תשובה בשאלה הזו.';
     const n = g.ids.length;
-    return `<b>${g.pts}</b><span>${g.void ? 'התשובה נפסלה' : g.hit ? `בדיוק מה ש${esc(S.bday)} כתבה!` : n === 1 ? 'נדיר! אף אחד אחר לא כתב את זה' : n === 2 ? `גם ${names(g.ids.filter(i => i !== me.id))} כתב/ה את זה` : `עוד ${n - 1} חשבו כמוך`}</span>`;
+    return `${sprig(g.pts, g.pts ? '' : 'off')}<b>${g.pts}</b><span>${g.void ? 'התשובה נפסלה' : g.hit ? `בדיוק מה ש${esc(S.bday)} כתבה!` : n === 1 ? 'נדיר! רק לך זה עלה לראש' : n === 2 ? `מצוי. גם ${names(g.ids.filter(i => i !== me.id))} כתב/ה את זה` : `שכיח. עוד ${n - 1} חשבו כמוך`}</span>`;
   },
-  secret: () => `<div class="card foil"><h3>התשובה הסודית של ${esc(S.bday)}</h3><p class="q">${S.sec == null ? '?' : S.sec ? esc(S.sec) : 'נשארה סודית'}</p>${S.sec ? `<p class="soft">${S.match ? `${names(groups(S, S.q).find(g => g.k === S.match)?.ids || [])}: 10 נקודות` : 'אף אחד לא כתב בדיוק את זה.'}</p>` : ''}</div>`,
+  secret: () => `<div class="ripe"><h3>התשובה הסודית של ${esc(S.bday)}</h3><p class="q">${S.sec == null ? 'מה היא כתבה?' : S.sec ? esc(S.sec) : 'נשארה סודית'}</p>${S.sec ? `<p class="soft">${S.match ? `${names(groups(S, S.q).find(g => g.k === S.match)?.ids || [])}: 10 נקודות` : 'אף אחד לא כתב בדיוק את זה.'}</p>` : ''}</div>`,
   ans: () => answers(S.q, isHost),
   tools: () => {
     const G = groups(S, S.q), ks = [...sel].filter(k => G.some(g => g.k === k)), one = ks.length === 1 && G.find(g => g.k === ks[0]);
@@ -341,8 +347,8 @@ const LIVE = {
     : S.phase === 'ask' ? (S.done.length >= S.players.length ? 'כולם ענו, חושפים' : arm ? `עוד ${S.players.length - S.done.length} לא ענו. לחשוף בכל זאת?` : 'חשיפת התשובות')
     : S.q === lastQ() ? (S.sec == null ? `מה ${esc(S.bday)} כתבה?` : 'לתוצאות הסופיות') : S.qs[S.q + 1][0] !== S.qs[S.q][0] ? 'ללוח התוצאות' : 'לשאלה הבאה',
   rank: () => rank(S.phase === 'end' ? board(S).slice(3) : board(S)),
-  podium: () => { const L = board(S).slice(0, 3); return `<div class="podium">${[1, 0, 2].map(i => L[i] ? `<div class="g${i + 1}"><em>${L[i].rank}</em><strong>${esc(L[i].name)}</strong><span>${L[i].pts} נק׳</span></div>` : '<span></span>').join('')}</div>`; },
-  rare: () => { const L = board(S), m = Math.max(0, ...L.map(r => r.rare)); return m ? `<div class="mine"><b>${m}</b><span>תשובות נדירות, הכי הרבה במשפחה: ${names(L.filter(r => r.rare === m).map(r => r.id))}</span></div>` : ''; },
+  podium: () => `<div class="podium">${board(S).slice(0, 3).map((r, i) => `<div class="g${i + 1}"><em>מקום ${['', 'ראשון', 'שני', 'שלישי'][r.rank]}</em><strong>${esc(r.name)}</strong><span>${r.pts} נקודות</span></div>`).join('')}</div>`,
+  rare: () => { const L = board(S), m = Math.max(0, ...L.map(r => r.rare)); return m ? `<div class="mine">${sprig(5)}<b>${m}</b><span>תשובות נדירות, הכי הרבה במשפחה: ${names(L.filter(r => r.rare === m).map(r => r.id))}</span></div>` : ''; },
 };
 
 let curKey = '';
@@ -351,7 +357,7 @@ function paint() {
   if (k !== curKey) {
     curKey = k; app.innerHTML = html; scrollTo(0, 0);
     setTimeout(() => app.querySelector('.pop')?.classList.remove('pop'), 2600);
-    if (k === 'end') confetti();
+    if (k === 'end') dropDates();
   }
   for (const el of app.querySelectorAll('[data-live]')) {
     const h = LIVE[el.dataset.live]();
@@ -363,13 +369,14 @@ function tick() {
   const b = document.getElementById('bar'); if (!b || !S?.secs) return;
   const t0 = startQ === 'ask' + S.q ? startAt : S.at;
   const late = document.getElementById('late'); if (late) late.hidden = (Date.now() - t0) / 1000 < S.secs;
-  b.style.transform = `scaleX(${Math.max(0, Math.min(1, 1 - (Date.now() - t0) / 1000 / S.secs))})`;
+const left = Math.max(0, Math.min(1, 1 - (Date.now() - t0) / 1000 / S.secs));
+  [...b.children].forEach((x, i) => x.classList.toggle('gone', i >= Math.ceil(left * 12)));
 }
 setInterval(tick, 300);
 function qr(t) { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ scalable: true, margin: 0 }); }
-function confetti() {
+function dropDates() {
   const d = document.createElement('div'); d.className = 'conf';
-  d.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${TINT[i % 6]};animation-duration:${2.6 + Math.random() * 2.6}s;animation-delay:${Math.random() * 1.2}s;--r:${Math.random() * 1400 - 700}deg"></i>`).join('');
+  d.innerHTML = Array.from({ length: 16 }, (_, i) => `<svg viewBox="-9 -4 18 28" style="left:${Math.random() * 96}%;animation-duration:${2.4 + Math.random() * 2}s;animation-delay:${Math.random() * 1.4}s;--r:${Math.random() * 500 - 250}deg">${fruit(0, 0, 0, 1, [3, 5, 10][i % 3])}</svg>`).join('');
   document.body.append(d); setTimeout(() => d.remove(), 7000);
 }
 async function copy(btn, text) {

@@ -1,7 +1,18 @@
 {
   "name": "nadir",
   "private": true,
-  "scripts": { "build": "python3 build.py", "test": "node test/game.cjs" },
-  "dependencies": { "@fontsource/karantina": "^5.0.0", "@fontsource/rubik": "^5.0.0", "mqtt": "5.10.1", "qrcode-generator": "1.4.4" },
-  "devDependencies": { "aedes": "0.51.3", "ws": "8.18.0" }
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node test/game.cjs"
+  },
+  "dependencies": {
+    "@fontsource/assistant": "^5.3.1",
+    "@fontsource/david-libre": "^5.3.1",
+    "mqtt": "5.10.1",
+    "qrcode-generator": "1.4.4"
+  },
+  "devDependencies": {
+    "aedes": "0.51.3",
+    "ws": "8.18.0"
+  }
 }

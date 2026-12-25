@@ -1,112 +1,137 @@
-:root{color-scheme:light;--blue:#2340ff;--deep:#1529c2;--ink:#0d1445;--lemon:#ffe53b;--pink:#ff5c9a;--sky:#8fdcff;
---foil:linear-gradient(115deg,#ffc4e3 0,#fff3a0 22%,#aef3dc 42%,#abd5ff 62%,#dcbfff 80%,#ffc4e3 100%)}
+/* תמר היא עץ, והמשחק הוא מגדיר צמחים: עלים, פרי בארבע דרגות הבשלה, אות דוד */
+:root{color-scheme:light;--leaf:#143d2b;--leaf-2:#2b6a46;--sage:#e6efdf;--line:#cbd9c3;--ink:#13261b;--mute:#4b6153;--amber:#c4661f;--ripe:#5e1a14;--gut:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
-body{background:var(--blue) radial-gradient(#ffffff17 2px,transparent 2.5px) 0 0/22px 22px;color:#fff;font:17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-#app{max-width:560px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;gap:20px;padding:calc(18px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
-h1,h2,h3,p{margin:0}
-h1{font:700 118px/.78 Karantina,Rubik,sans-serif;letter-spacing:-1px}
-h2{font:700 50px/.95 Karantina,Rubik,sans-serif}
-h3{font-size:18px;font-weight:700}
-.q{font-size:clamp(26px,7.4vw,34px);font-weight:800;line-height:1.2;text-wrap:balance}
-.q.sm{font-size:21px;line-height:1.3}
-.soft{color:#d9e0ff}
-button,.btn{font:700 19px/1.2 Rubik,sans-serif;border:0;border-radius:16px;min-height:56px;padding:14px 20px;background:var(--lemon);color:var(--ink);box-shadow:0 5px 0 #0d144566;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;touch-action:manipulation}
-button:active,.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #0d144566}
-button:disabled{opacity:.55;cursor:default}
-button.alt,.btn.alt{background:#fff}
-button.line{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffff80;font-size:16px;min-height:46px;padding:10px 14px}
-button.line:active{transform:none;background:#ffffff22}
-:focus-visible{outline:3px solid var(--lemon);outline-offset:3px}
-label{display:grid;gap:6px;font-weight:500}
-input[type=text],select{font:500 20px/1.3 Rubik,sans-serif;width:100%;border:0;border-radius:14px;padding:15px 16px;background:#fff;color:var(--ink)}
-input::placeholder{color:#6d74a3}
-form,.stack{display:grid;gap:14px}
-.check{display:flex;align-items:center;gap:12px;background:#ffffff1f;border-radius:14px;padding:13px 15px;cursor:pointer}
-.check input{width:24px;height:24px;flex:none;accent-color:var(--pink)}
-details{background:#ffffff17;border-radius:16px;padding:4px 16px}
-summary{padding:11px 0;font-weight:700;cursor:pointer;min-height:44px}
-details .stack{padding:4px 0 16px}
-details input[type=text]{font-size:16px;padding:11px 12px}
-.err{background:#fff;color:#b00038;border-radius:12px;padding:11px 14px;font-weight:500}
-
-/* hero */
-.hero{position:relative;display:grid;justify-items:center;text-align:center;gap:12px}
-.hero svg.art{width:100%;max-width:470px;height:auto;display:block;margin-bottom:-34px}
-.logo{background:var(--foil);color:var(--ink);border:7px solid #fff;border-radius:26px;padding:20px 30px 16px;transform:rotate(-3deg);box-shadow:0 8px 0 #0d144559;position:relative}
-.hero p.sub{font-weight:700;font-size:20px}
-.hero.mini{gap:8px}.hero.mini h1{font-size:62px}.hero.mini .logo{padding:12px 20px 9px;border-width:5px;border-radius:18px}
-.pts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.pts div{background:#fff;color:var(--ink);border-radius:16px;padding:12px 6px 10px;text-align:center;font-size:14px;line-height:1.25;font-weight:500}
-.pts div:first-child{background:var(--foil)}
-.pts b{display:block;font:700 50px/.9 Karantina,Rubik,sans-serif}
-
-/* bars */
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:16px}
-.top .me{background:#fff;color:var(--ink);border-radius:99px;padding:5px 14px}
-.time{height:10px;border-radius:9px;background:#ffffff33;overflow:hidden}
-.time i{display:block;height:100%;width:100%;background:var(--lemon);border-radius:9px;transform-origin:right;transition:transform .3s linear}
-.round{font:700 34px/1 Karantina,Rubik,sans-serif;color:var(--lemon)}
+body{background:#fff;color:var(--ink);font:500 18px/1.5 Assistant,system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+#app{max-width:560px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;gap:22px;padding:0 var(--gut) calc(26px + env(safe-area-inset-bottom))}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h1,h2,h3,.q,.round,.sent b,.a strong,.mine b,.rank b,.rank em,.key b,.key strong,.podium strong{font-family:'David Libre',David,serif;font-weight:700}
+h2{font-size:42px;line-height:1.05}
+h3{font-size:23px;line-height:1.2}
+.lead{font-size:19px}
+.soft{color:var(--mute)}
 .grow{flex:1}
-.host{position:sticky;bottom:0;margin:auto -18px calc(-22px - env(safe-area-inset-bottom));padding:14px 18px calc(18px + env(safe-area-inset-bottom));background:var(--deep);display:grid;gap:10px;border-radius:22px 22px 0 0;box-shadow:0 -6px 24px #0d144555}
-.host .soft{font-size:15px;line-height:1.4}
+
+/* פתיחה: עץ התמר נכנס מלמעלה, הכותרת בפינה הפנויה */
+.hero{position:relative;margin:0 calc(var(--gut)*-1);aspect-ratio:400/448}
+.palm{position:absolute;inset:0 0 auto;width:100%;height:auto;display:block;overflow:visible;pointer-events:none}
+.logo{position:absolute;inset-inline-start:var(--gut);bottom:0;text-align:start}
+.logo h1{font-size:112px;line-height:.86;letter-spacing:-2px}
+.logo .latin{font:700 27px/1 'David Libre',David,serif;color:var(--mute);margin-bottom:9px}
+.logo s{text-decoration-thickness:3px;text-decoration-color:var(--amber)}
+.logo .sub{font-size:19px;margin-top:9px}
+.hero.mini{aspect-ratio:400/400}.hero.mini .logo h1{font-size:84px}
+.hero.end{aspect-ratio:400/336}
+
+/* שדה ירוק מלא: השאלה, הכותרת */
+.band{background:var(--leaf);color:#fff;margin:0 calc(var(--gut)*-1);padding:calc(18px + env(safe-area-inset-top)) var(--gut) 28px;display:grid;gap:12px;box-shadow:0 0 0 100vmax var(--leaf);clip-path:inset(0 -100vmax)}
+.band .soft{color:#cfe0c9}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;color:#cfe0c9}
+.top .me{color:#fff;font-weight:700}
+.round{color:#eab63a;font-size:23px;line-height:1.1;margin-top:10px}
+.q{font-size:clamp(33px,9.4vw,42px);line-height:1.12;text-wrap:balance}
+.q.sm{font-size:28px;line-height:1.18}
+
+/* השעון: תמרים שנושרים מקצה השדה */
+.time{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-top:-22px}
+.time svg{height:34px;width:100%;transition:transform .7s cubic-bezier(.5,0,1,.6),opacity .7s}
+.time .gone{transform:translateY(46px) rotate(24deg);opacity:0}
+
+/* פקדים */
+button,.btn{font:700 19px/1.2 Assistant,sans-serif;border:0;border-radius:8px;min-height:56px;padding:14px 20px;background:var(--leaf);color:#fff;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;width:100%;touch-action:manipulation}
+button:active,.btn:active{background:var(--leaf-2)}
+button.alt{background:var(--sage);color:var(--leaf)}
+button.line{background:none;color:var(--leaf);box-shadow:inset 0 0 0 1.500px var(--leaf);font-size:17px;min-height:48px;padding:10px 14px}
+button.line:active{background:var(--sage)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+label{display:grid;gap:7px;font-weight:700}
+input[type=text],select{font:700 26px/1.25 'David Libre',David,serif;width:100%;border:0;border-bottom:2.500px solid var(--leaf);border-radius:6px 6px 0 0;padding:14px 14px 11px;background:var(--sage);color:var(--ink);-webkit-appearance:none;appearance:none}
+input[type=text]:focus{outline:0;border-color:var(--amber);box-shadow:0 2px 0 var(--amber)}
+form,.stack{display:grid;gap:16px}
+.check{display:flex;align-items:center;gap:12px;padding:6px 0;cursor:pointer;min-height:44px}
+.check input{width:26px;height:26px;flex:none;accent-color:var(--ripe)}
+details{border-block:1px solid var(--line)}
+details+button{margin-top:0}
+summary{padding:13px 0;font-weight:700;cursor:pointer;min-height:44px}
+details .stack{padding:2px 0 20px}
+details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;padding:11px 12px}
+.err{color:#9c1c10;font-weight:700}
+
+/* מקרא הניקוד */
+.key{list-style:none;border-top:1px solid var(--line)}
+.key li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.key .sprig{height:48px;width:46px}
+.key strong{display:block;font-size:26px;line-height:1.05}
+.key b{font-size:40px;line-height:1;padding-top:5px}
+
+/* הזמנה ומשתתפים */
+.invite{display:grid;gap:18px}
+.qr{width:min(230px,62vw);margin:auto}.qr svg{display:block;width:100%;height:auto}.qr path{fill:var(--leaf)}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.people{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--sage);font-weight:700;border-radius:6px;padding:7px 13px;display:inline-flex;align-items:center;gap:6px;line-height:1.25;overflow-wrap:anywhere}
+.chip button{all:unset;cursor:pointer;width:34px;height:34px;margin:-7px 0 -7px -11px;display:grid;place-items:center;font-size:21px;color:var(--mute)}
+.chip button:focus-visible{outline:3px solid var(--amber)}
 
-/* people */
-.people{display:flex;flex-wrap:wrap;gap:9px}
-.chip{background:var(--c,#fff);color:var(--ink);font-weight:700;border-radius:12px;padding:7px 13px;border:3px solid #fff;display:inline-flex;align-items:center;gap:7px;line-height:1.2;overflow-wrap:anywhere}
-.chip button{all:unset;cursor:pointer;width:32px;height:32px;margin:-6px 0 -6px -9px;display:grid;place-items:center;font-size:20px;border-radius:50%}
-.chip button:focus-visible{outline:3px solid var(--ink)}
-.card{background:#fff;color:var(--ink);border-radius:22px;padding:18px;display:grid;gap:13px;box-shadow:0 6px 0 #0d144540}
-.card .soft{color:#4a5186}
-.card input[type=text]{background:#e9edff}
-.card.foil{background:var(--foil);border:6px solid #fff}
-.card.foil .soft{color:#2b3266}
-.card.foil input[type=text]{background:#fff}
-.card button.line{color:var(--ink);box-shadow:inset 0 0 0 2px #0d144555}
-.qr{width:min(210px,58vw);margin:auto}.qr svg{display:block;width:100%;height:auto}
+/* התשובה הסודית: תמר בשל */
+.ripe{background:var(--ripe);color:#fff;margin:0 calc(var(--gut)*-1);padding:24px var(--gut) 26px;display:grid;gap:14px}
+.band+.ripe{margin-top:-22px}
+.ripe .soft{color:#f0d3c4}
+.ripe button{background:#fff;color:var(--ripe)}
+.ripe input[type=text]{background:#fff;border-color:#e0a93c}
+.ripe .q{font-size:36px}
 
-/* sent */
-.sent{background:#fff;color:var(--ink);border-radius:22px;padding:24px 18px;text-align:center;display:grid;gap:8px;transform:rotate(-1.5deg);box-shadow:0 6px 0 #0d144540}
-.sent b{font-size:30px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+/* תשובה שנשלחה */
+.sent{border-block:1px solid var(--line);padding:20px 0;display:grid;gap:6px}
+.sent span{color:var(--leaf-2);font-weight:700}
+.sent b{font-size:40px;line-height:1.1;overflow-wrap:anywhere}
 
-/* answers */
-.mine{border-radius:18px;padding:13px 16px;background:#ffffff1f;display:flex;align-items:center;gap:14px;font-weight:500;line-height:1.35}
-.mine b{font:700 58px/.8 Karantina,Rubik,sans-serif;color:var(--lemon);flex:none;padding-top:5px}
-.ans{display:grid;gap:12px}
-.a{background:#fff;color:var(--ink);border-radius:18px;padding:13px 16px;display:flex;align-items:center;gap:12px;border:5px solid #fff;box-shadow:0 5px 0 #0d144540;width:100%;text-align:start;min-height:0;font-weight:500;line-height:1.3}
-button.a:active{transform:none;box-shadow:0 5px 0 #0d144540}
-.a.p5{background:var(--foil)}
-.a.p10{background:var(--pink);border-color:var(--lemon)}
-.a.p0{opacity:.6}.a.p0 strong{text-decoration:line-through}
-.a.on{outline:5px solid var(--lemon);outline-offset:0}
-.a span{flex:1;display:grid;gap:2px}
-.a strong{font-size:21px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
-.a small{font-size:15px;color:#2b3266}.a.p10 small{color:var(--ink)}
-.a b{font:700 46px/.8 Karantina,Rubik,sans-serif;flex:none;padding-top:5px}
-.pop .a{animation:pop .4s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i)*90ms)}
-@keyframes pop{from{transform:scale(.6) rotate(-4deg);opacity:0}}
-.tip{background:#ffffff1f;border-radius:14px;padding:9px 13px;display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.35}
-.tip span{flex:1}.tip button{width:auto;min-height:44px;padding:8px 14px;font-size:15px;box-shadow:none;flex:none}
-.tip button.line{padding:8px 12px}
+/* חשיפה */
+.mine{display:flex;align-items:center;gap:13px;line-height:1.3;font-size:19px;font-weight:700}
+.mine .sprig{height:62px;width:54px;flex:none}
+.mine span{text-wrap:balance}
+.mine b{font-size:60px;line-height:.8;padding-top:9px;flex:none}
+.sprig{display:block;overflow:visible}
+.sprig.off{filter:grayscale(1);opacity:.45}
+.ans{display:grid;gap:26px}
+.lv h3{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2.500px solid var(--ink);font-size:28px}
+.lv h3 .sprig{height:40px;width:34px;flex:none}
+.lv h3 span{flex:1;padding-top:3px}
+.lv h3 b{font:700 16px/1.2 Assistant,sans-serif}
+.a{all:unset;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;padding:11px 0 10px;border-bottom:1px solid var(--line);line-height:1.3}
+button.a{cursor:pointer;min-height:52px}
+button.a:active{background:none}
+button.a:focus-visible{outline:3px solid var(--amber)}
+.a strong{font-size:25px;line-height:1.2;overflow-wrap:anywhere}
+.a small{font-size:16px;color:var(--mute)}
+.a.p0 strong{text-decoration:line-through;color:var(--mute)}
+.a.on{background:var(--sage);width:calc(100% + 24px);margin-inline:-12px;padding-inline:12px;border-radius:6px;border-color:transparent;box-shadow:0 0 0 2px var(--leaf)}
+.pop .a{animation:pop .45s ease-out backwards;animation-delay:calc(var(--i)*70ms)}
+@keyframes pop{from{opacity:0;transform:translateY(-10px)}}
 
-/* board */
-ol.rank{list-style:none;margin:0;padding:0;display:grid;gap:9px}
-.rank li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;background:#ffffff1c;border-radius:14px;padding:9px 14px;font-weight:700;position:relative;overflow:hidden}
-.rank li>*{position:relative}
-.rank li i{position:absolute;inset-block:0;inset-inline-start:0;background:#ffffff2b}
-.rank li.me{background:#fff;color:var(--ink)}.rank li.me i{background:var(--lemon)}
-.rank li em{font:700 32px/.8 Karantina,Rubik,sans-serif;padding-top:4px}
-.rank li b{font:700 34px/.8 Karantina,Rubik,sans-serif;padding-top:4px}
-.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;text-align:center}
-.podium div{background:#fff;color:var(--ink);border-radius:18px 18px 0 0;padding:14px 6px 10px;display:grid;gap:2px;align-content:start}
-.podium .g1{background:var(--foil);border:6px solid #fff;border-bottom:0;min-height:196px}.podium .g2{min-height:146px}.podium .g3{min-height:112px}
-.podium em{font:700 62px/.8 Karantina,Rubik,sans-serif;padding-top:6px}.podium .g1 em{font-size:96px}
-.podium strong{font-size:17px;line-height:1.2;overflow-wrap:anywhere}.podium .g1 strong{font-size:21px}
-.net{position:fixed;inset-inline:0;top:0;z-index:9;background:var(--lemon);color:var(--ink);font-weight:700;font-size:15px;text-align:center;padding:calc(7px + env(safe-area-inset-top)) 14px 7px}
+/* סרגל המנחה */
+.host{position:sticky;bottom:0;margin:auto calc(var(--gut)*-1) calc(-26px - env(safe-area-inset-bottom));padding:14px var(--gut) calc(16px + env(safe-area-inset-bottom));background:var(--sage);display:grid;gap:11px;box-shadow:0 0 0 100vmax var(--sage);clip-path:inset(0 -100vmax)}
+.host .soft{font-size:16px;line-height:1.35}
+.tip{display:flex;align-items:center;gap:9px;font-size:16px;line-height:1.3}
+.tip span{flex:1}.tip button{width:auto;min-height:44px;padding:8px 15px;font-size:16px;flex:none}
+
+/* תוצאות */
+.rank{list-style:none;margin:0;padding:0}
+.rank li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 0 11px;border-bottom:1px solid var(--line);font-size:20px}
+.rank em{font-style:normal;font-size:27px;color:var(--mute);line-height:1;padding-top:5px}
+.rank b{font-size:32px;line-height:1;padding-top:5px}
+.rank i{display:block;height:5px;background:var(--amber);border-radius:3px;margin-top:4px}
+.rank li.me{font-weight:700}.rank li.me span::after{content:none}
+.rank li.me em{color:var(--ink)}.rank li.me i{background:var(--ripe)}
+.podium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
+.podium div{display:grid;gap:1px;align-content:start;border-top:2.500px solid var(--ink);padding-top:10px}
+.podium em{font-style:normal;color:var(--mute)}
+.podium strong{font-size:33px;line-height:1.1;overflow-wrap:anywhere}
+.podium .g1{grid-column:1/-1;background:var(--ripe);color:#fff;border:0;margin:0 calc(var(--gut)*-1);padding:20px var(--gut) 22px}
+.podium .g1 em{color:#f0d3c4}.podium .g1 strong{font-size:68px;line-height:1}
+.net{position:fixed;inset-inline:0;top:0;z-index:9;background:#eab63a;color:var(--ink);font-weight:700;font-size:16px;text-align:center;padding:calc(7px + env(safe-area-inset-top)) 14px 7px}
 .conf{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
-.conf i{position:absolute;top:-24px;width:11px;height:18px;border-radius:2px;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(112vh) rotate(var(--r))}}
-@media(prefers-reduced-motion:reduce){.pop .a,.conf{animation:none;display:revert}.conf{display:none}.time i{transition:none}}
-@media(min-width:700px){#app{padding-top:36px}}
+.conf svg{position:absolute;top:-50px;width:24px;height:38px;animation:fall cubic-bezier(.4,0,.9,.7) forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.pop .a{animation:none}.conf{display:none}.time svg{transition:none}}

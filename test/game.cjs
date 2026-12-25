@@ -10,9 +10,9 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  const has=async(p,t,ms=6000)=>{try{await p.waitForFunction(t=>document.getElementById('app').innerText.includes(t),t,{timeout:ms})}catch{console.log('MISSING',p.n,t,'\n---\n'+await txt(p));await shot(p,'fail');throw new Error('missing '+t)}};
  const U='http://localhost:9000/';
  const host=await phone('host',U); await sleep(300); await shot(host,'01-home');
- await host.fill('#hn','איתי'); await host.fill('#bn','נועה'); await host.click('form button:has-text("פתיחת משחק")');
+ await host.fill('#hn','איתי'); await host.fill('#bn','תמר'); await host.click('form button:has-text("פתיחת משחק")');
  await has(host,'מצטרפים'); const link=host.url(); 
- const P=[]; for(const n of['נועה','אמא','אבא','דני','רותי']){const p=await phone(n,link);await p.waitForSelector('#jn');if(n==='נועה'){await p.waitForSelector('#isb');await sleep(300);await shot(p,'02-join');await p.check('#isb')}await p.fill('#jn',n);await p.click('button:has-text("נכנסים")');await has(p,n+', נכנסת');P.push(p)}
+ const P=[]; for(const n of['תמר','אמא','אבא','דני','רותי']){const p=await phone(n,link);await p.waitForSelector('#jn');if(n==='תמר'){await p.waitForSelector('#isb');await sleep(300);await shot(p,'02-join');await p.check('#isb')}await p.fill('#jn',n);await p.click('button:has-text("נכנסים")');await has(p,n+', נכנסת');P.push(p)}
  const [noa,ima,aba,dani,ruti]=P;
  // שם כפול
  const dup=await phone('dup',link); await dup.waitForSelector('#jn'); await sleep(500); await dup.fill('#jn','דני'); await dup.click('button:has-text("נכנסים")'); await has(dup,'כבר יש במשחק'); await dup.context().close();
