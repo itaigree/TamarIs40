@@ -2741,8 +2741,8 @@ const closed = () => S.phase === 'ask' ? S.q - 1 : S.q; // השאלה האחרו
 const builtIn = i => [DEFAULT_QS[i][1], MORE_QS[i]], fresh = i => builtIn(i).find(t => !S?.asked.includes(t));
 const repeats = () => S.all.flatMap((q, i) => q[1] && S.asked.includes(q[1]) ? i + 1 : []);
 // מצב שנשמר בדף קודם של המשחק: משלימים את מה שנוסף מאז
-const whole = S => { S.all ||= DEFAULT_QS; S.asked ||= S.qs.slice(0, S.q + 1).map(q => q[1]); return S; };
-const draft = q => dr.g === S.g && dr.ans[q] || '';
+const whole = S => { S.all ||= DEFAULT_QS; S.asked = [...new Set([...S.asked || [], ...S.qs.slice(0, S.q + 1).map(q => q[1])])]; return S; };
+const draft = q => dr.g === S.g && dr.ans[q] || '', draftSec = () => dr.g === S.g && secOf(dr) || '';
 // התור של כלת יום ההולדת: השאלה האחרונה פתוחה, והתשובה שלה היא הסודית. given: מה שכבר נשלח בשאלה הזו
 const herTurn = () => S.phase === 'ask' && S.q === lastQ() && isBd(me.id), given = () => herTurn() ? secOf(me) : me.ans[S.q];
 // S.g הוא מספר המשחק בחדר: תשובות ממשחק קודם לא נספרות
@@ -2909,7 +2909,7 @@ const handlers = {
     if (S && o.v <= S.v) { if (live && !isHost && o.v === S.v) S.at = o.at; return; }
     if (isHost) { // רק אחרי מעבר לטלפון אחר
       if (S && S.phase + S.q !== o.phase + o.q) setArm(false);
-      S = whole(o); o.players.forEach((p, i) => docs.has(p.id) || docs.set(p.id, { id: p.id, name: p.name, j: i, t: 0, g: o.g, ans: {} }));
+      const was = S; S = whole(o); if (was) follow(was); o.players.forEach((p, i) => docs.has(p.id) || docs.set(p.id, { id: p.id, name: p.name, j: i, t: 0, g: o.g, ans: {} }));
       docs.forEach(fit); me ||= clone(docs.get(o.host.id)); fit(me);
       sync(); settle(); save(); return paint();
     }
@@ -2964,16 +2964,17 @@ const chips = () => S.players.map(p => {
   return `<span class="chip pick${bd ? ' bd' : ''}"><button data-act="crown" data-id="${id}" aria-pressed="${bd}"${bdLocked() ? ' disabled' : ''}>${n}</button>${p.id !== me?.id ? `<button class="x" data-act="x" data-id="${id}" aria-label="הוצאת ${n} מהמשחק">×</button>` : ''}</span>`;
 }).join('');
 const TIMES = [[30, '30 שניות'], [45, '45 שניות'], [60, 'דקה'], [0, 'בלי שעון']];
+const times = secs => (TIMES.some(t => t[0] === secs) ? TIMES : [...TIMES, [secs, secs + ' שניות']]).map(([v, t]) => `<option value="${v}"${v === secs ? ' selected' : ''}>${t}</option>`).join('');
 const rows = t => Math.max(2, Math.ceil(t.length / 22)); // לדפדפן שלא יודע field-sizing
 const editor = (all, secs) => `<div class="stack" id="qs"><p data-live="again"></p>
-<label for="secs">זמן לכל שאלה<select id="secs">${(TIMES.some(t => t[0] === secs) ? TIMES : [...TIMES, [secs, secs + ' שניות']]).map(([v, t]) => `<option value="${v}"${v === secs ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+<label for="secs">זמן לכל שאלה<select id="secs">${times(secs)}</select></label>
 ${DEFAULT_QS.map((q, i) => {
   const t = all[i][1], ph = `השאלה נמחקה. במקור: ${fresh(i) || q[1]}`;
   return `${!i || DEFAULT_QS[i - 1][0] !== q[0] ? `<h2>${q[0]}</h2>` : ''}${i || S ? '' : '<div data-live="noqs" aria-hidden="true"></div>'}<div class="qn"><b aria-hidden="true">${i + 1}</b><textarea id="q${i}" rows="${rows(t || ph)}" maxlength="110" aria-label="שאלה ${i + 1}" placeholder="${esc(ph)}">${esc(t)}</textarea></div>`;
 }).join('')}
 <div data-live="orig"></div>
 <p class="soft">במקום {שם} יופיע השם של כלת יום ההולדת. השאלה האחרונה היא זו עם התשובה הסודית. שאלה שתימחק לא תופיע במשחק.</p>${S ? '<p class="soft saved"><span role="status"></span><span>השינויים נשמרים לבד</span></p>' : ''}</div>`;
-const fields = () => [...app.querySelectorAll('.qn textarea')];
+const fields = () => [...app.querySelectorAll('.qn textarea')], grow = () => fields().forEach(f => f.rows = rows(f.value || f.placeholder));
 const stored = () => store.get('nadir:qs') || { all: DEFAULT_QS, secs: 45 };
 // מה שכתוב בעורך. בטלפון נשמר למשחקים הבאים רק מה שהמנחה שינה, ולא שאלות שהתחלפו לבד במשחק נוסף
 function readQs() {
@@ -2988,6 +2989,11 @@ function saveQs() { // בלובי: כשעוזבים שדה, וכשמתחילים
   const Q = readQs(); if (!Q) { paint(); return false; }
   if (!Q.same) { const { all, qs, secs } = Q; Object.assign(S, { all, qs, secs }); push(); }
   return true;
+}
+// הטלפון השני של המנחה ערך: השדות שלא נגעו בהם כאן מתעדכנים, אחרת העורך שפתוח כאן היה מחזיר את השאלות הקודמות
+function follow(was) {
+  fields().forEach((f, i) => { if (val(f.id) === was.all[i][1]) f.value = S.all[i][1]; }); grow();
+  const t = document.getElementById('secs'); if (t && +t.value === was.secs) t.innerHTML = times(S.secs);
 }
 function needQs() { noQs = true; paint(); const f = fields()[0]; f.closest('details').open = true; f.focus(); }
 let qrSvg = '';
@@ -3014,7 +3020,7 @@ const secretCard = () => {
   const now = herTurn(), a = secOf(me), go = '<span data-live="secgo"></span>';
   return `<form class="ripe" data-form="secret">${!now ? `<h2>שאלה סודית, רק בשבילך</h2><p class="soft">בשאלה האחרונה כולם יקבלו:</p><p class="q sm">${esc(qText(lastQ()))}</p><p class="soft">מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>`
     : a ? `<p>${GUESSED}</p>${PREV}` : '<p>עכשיו כולם מנסים לנחש מה תהיה התשובה שלך. מי שיכתוב בדיוק אותו דבר יקבל 10 נקודות.</p>'}
-${field('sec', 'התשובה שלך', secOf(dr) || a)}${now && a ? pair(go, 'cancel') : `<button>${go}</button>`}${now ? LATE : '<p class="soft" data-live="secok"></p>'}</form>`;
+${field('sec', 'התשובה שלך', draftSec() || a)}${now && a ? pair(go, 'cancel') : `<button>${go}</button>`}${now ? LATE : '<p class="soft" data-live="secok"></p>'}</form>`;
 };
 const LATE = '<p class="err" id="late" role="status"></p>'; // מתחת לשדה הפתוח: הזמן עומד להיגמר, או נגמר
 const GUESSED = 'עכשיו כולם מנסים לנחש מה כתבת.';
@@ -3175,7 +3181,7 @@ const LIVE = {
 
 /* נגיעה נחשבת רק אם מה שהיא עושה כבר היה על המסך 0.7 שנייה לפני הלחיצה. כך נגיעה כפולה לא מדלגת על
    מסך, לא מאשרת שאלה שלא נקראה, ולא פוגעת בתשובה או בשם אחרים כי הרשימה זזה */
-const seen = {}, GUARD = { next: 'bar', back: 'bar', skip: 'skip', pick: 'list', merge: 'tools', split: 'tools', yes: 'tools', no: 'tools', bad: 'tools', match: 'tools', crown: 'people', x: 'people', keep: 'people', kick: 'people', move: 'people', offer: 'offer', names: 'offer', addsec: 'bar', orig: 'orig', cancel: 'edit' };
+const seen = {}, GUARD = { next: 'bar', back: 'bar', skip: 'skip', pick: 'list', merge: 'tools', split: 'tools', yes: 'tools', no: 'tools', bad: 'tools', match: 'tools', crown: 'people', x: 'people', keep: 'people', kick: 'people', move: 'people', offer: 'offer', names: 'offer', addsec: 'bar', orig: 'orig', edit: 'edit', cancel: 'edit' }; // edit: נגיעה כפולה על השליחה לא פותחת את התשובה מחדש
 let press = 0, pressT = 0, order = '', moves = 0, keys = false; // keys: הפעולה האחרונה הייתה במקלדת
 const saw = (k, v, sure) => { // כשהשאלה "בכל זאת?" יורדת מהמסך לא סופרים מחדש: הנגיעה הבאה בטוחה
   const e = seen[k] ||= {};
@@ -3299,13 +3305,14 @@ function go(el, at = 99) {
 // אותו כפתור אחרי ציור מחדש. אם הוא כבר לא שם: הראשון מסוגו, מה שהוא פועל עליו, הכפתור הראשי, ולבסוף הכותרת
 function focusOn(act, id, k) {
   const all = a => a ? [...app.querySelectorAll(`[data-act=${a}]`)] : [], L = all(act);
-  return [L.find(b => b.dataset.id === id && b.dataset.k === k), L[0], all({ tools: 'pick', people: 'crown' }[GUARD[act]])[0], app.querySelector('[data-live=next]'), app.querySelector('h1')].some(b => go(b));
+  [L.find(b => b.dataset.id === id && b.dataset.k === k), L[0], all({ tools: 'pick', people: 'crown' }[GUARD[act]])[0], app.querySelector('[data-live=next]'), app.querySelector('h1')].some(b => go(b));
+  if (document.activeElement.dataset.live === 'next') (seen.bar ||= {}).t = performance.now(); // המיקוד הגיע אליו לבד, אז הלחיצה הבאה עוד לא שלו
 }
 function hold(b, act) { asking = { id: b.dataset.id, act }; paint(); focusOn('keep', asking.id); app.querySelector('.people .tip')?.scrollIntoView({ block: 'center' }); }
 const nameFocus = () => go(document.getElementById('rn'));
 const ACT = {
   next, back,
-  edit() { if (ready('edit') || !isHost && acked()) { edit = true; aim = () => go(document.getElementById('ans') || document.getElementById('sec')); paint(); } }, // נגיעה כפולה על השליחה לא פותחת את התשובה מחדש
+  edit() { edit = true; aim = () => go(document.getElementById('ans') || document.getElementById('sec')); paint(); },
   cancel() { edit = false; if (herTurn()) dr.sec = null; else if (dr.g === S.g) delete dr.ans[S.q]; save(); aim = () => focusOn('edit'); paint(); },
   rename() { naming = true; nm = me.name; err = ''; paint(); nameFocus(); },
   unname() { naming = false; err = ''; paint(); focusOn('rename'); },
@@ -3354,7 +3361,7 @@ const val = id => (document.getElementById(id)?.value || '').replace(/\s+/g, ' '
 // שם שיש בו רק רווחים עובר את הבדיקה של הדפדפן, אז ההודעה שלו נאמרת כאן
 const nameIn = id => { const el = document.getElementById(id), v = val(id); if (!v) { el.value = ''; el.setCustomValidity('חסר שם'); el.reportValidity(); } return v; };
 // בעורך: כל שינוי על המסך, ומה שקורה אחרי שהוא נשמר
-function edited() { fields().forEach(f => f.rows = rows(f.value || f.placeholder)); if (fields().some(f => val(f.id))) noQs = false; savedNote(''); paint(); }
+function edited() { grow(); if (fields().some(f => val(f.id))) noQs = false; savedNote(''); paint(); }
 const savedNote = t => { const n = app.querySelector('.saved [role=status]'); if (n && n.textContent !== t) n.textContent = t; };
 const saved = () => savedNote(saveQs() ? 'נשמר' : '');
 // שדה שנשלח והוא לא טוב: המיקוד חוזר אליו, וההודעה שמתחתיו נאמרת
