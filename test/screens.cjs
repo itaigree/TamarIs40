@@ -51,6 +51,8 @@ const T = {
     await has(t, 'מה תמר לוקחת לים'); await t.fill('#sec', 'מגבת'); await t.press('#sec', 'Enter'); await has(a, 'כבר כתבה'); await has(b, 'כבר כתבה'); await b.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); const c = await phone('c', a.id + '.h', { qs: null }); await has(c, 'מצטרפים'); await a.fill('#q0', 'ועוד אחת'); await a.locator('#q0').blur(); await becomes(b, 'q0', 'ועוד אחת'); await sleep(300); await c.goto('about:blank'); await sleep(600);
     eq(await a.inputValue('#q0'), 'ועוד אחת'); eq(await t.innerText('.ripe .q'), 'מה תמר לוקחת לים'); assert((await live(a, 'secstat')).includes('כבר כתבה'));
     await next(b); await has(t, 'ועוד אחת'); await reveal(b); await next(b); await has(t, 'מהטלפון'); await has(a, 'שאלה 2 מתוך 3');
+    // משחק נוסף מאחד הטלפונים: השני לא מחזיר את הקודם
+    for (const p of [b, a, b]) { await tap(p, '[data-act=ng]'); await tap(p, '[data-act=again]'); await sleep(1200); eq(await t.innerText('h1'), 'תמר, נכנסת!'); for (const h of [a, b]) eq(await h.innerText('h1'), 'מזמינים את כולם'); await next(p); if ((await says(p)).includes('בלי לסמן')) await next(p); await has(t, 'שאלה 1'); for (const h of [a, b]) await has(h, 'שאלה 1'); }
   },
   async 'השאלות המקוריות'() {
     const h = await phone('home'), L = () => live(h, 'orig').catch(() => ''); await h.click('summary'); eq(await h.innerText('[data-act=orig]'), RESTORE);

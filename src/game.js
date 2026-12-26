@@ -180,7 +180,7 @@ function gotDoc(d) {
   const old = docs.get(d.id);
   if (old && old.t >= d.t) { if (S) sendSoon(); return; }
   docs.set(d.id, d);
-  if (!S) return;
+  if (!S || d.g > S.g) return; // d.g > S.g: הטלפון השני של המנחה פתח משחק נוסף, והמצב שלו עוד בדרך. תשובה מכאן הייתה מחזירה את הקודם
   fit(d);
   // מה שכבר הגיע מאותו אדם לא נמחק כשהוא ממשיך מדפדפן אחר או חוזר אחרי שהוצא. מה שחסר אצלו נשלח אליו
   const was = old || !S.out.includes(d.id) && cameBack(d), n = size(d);
