@@ -86,7 +86,7 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 /* התשובה הסודית: תמר בשל */
 .ripe{background:var(--ripe);color:#fff;margin:0 calc(var(--gut)*-1);padding:24px var(--gut) 26px;display:grid;gap:14px}
 .band+.ripe,.band+[data-live=guess]{margin-top:-22px}
-[data-live=guess]:empty{display:none}
+[data-live=guess]:empty,[data-live=shut]:empty{display:none}
 .guess{grid-template-columns:auto minmax(0,1fr);align-items:center;padding-block:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
 .guess .sprig{height:52px;width:44px}
 .ripe .soft{color:#f0d3c4}
@@ -127,7 +127,10 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 .host .soft{font-size:16px;line-height:1.35}
 .host button.sure{background:var(--ripe)}.host button.sure:active{background:#7a251b}
 .tip{display:flex;align-items:center;gap:9px;font-size:16px;line-height:1.3}
+.host .people{max-height:40vh;overflow:auto;margin-top:9px}.host .chip{background:#fff}.host .chip.on{background:var(--leaf);color:#fff}
 .tip span{flex:1}.tip button{width:auto;min-height:44px;padding:8px 15px;font-size:16px;flex:none}
+
+[data-live=quiet]{font-weight:700;margin-top:4px}
 
 /* תוצאות */
 .rank{list-style:none;margin:0;padding:0}

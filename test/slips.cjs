@@ -109,6 +109,34 @@ const T = {
     await next(h); await pts(i, 8); await next(h); await next(h); await has(t2, 'שאלה סודית'); assert.equal(await t2.inputValue('#sec'), 'הצחוק'); await ans(c, 'הצחוק');
     await reveal(h); await next(h); await pts(c, 20);
   },
+  async 'מי שהלך, והזמן שנגמר'() {
+    const h = await open(4), P = await Promise.all(['תמר', 'אמא', 'סבתא', 'דודה'].map(n => join(h, n))), [t, i, s, d] = P;
+    await h.evaluate(() => { window.buzz = 0; navigator.vibrate = () => ++window.buzz; }); await mark(h, 'תמר'); await next(h); await has(i, 'בכל בית');
+    for (const p of [h, t, i]) await ans(p, 'שטיח ' + p.n); assert(!(await h.innerText('.host')).includes('לא לחכות'));          // במהלך רגיל אין שום דבר נוסף
+    await has(h, 'הזמן נגמר. עוד לא ענו: '); assert.equal(await h.evaluate(() => window.buzz), 1); await sleep(750);
+    await h.click('[data-act=skip]'); await sleep(750); for (const n of ['סבתא', 'דודה']) await h.click(`.host .chip button:has-text("${n}")`);
+    await h.click('.host .chip.on:has-text("דודה") button'); await h.click('button:has-text("סגירה")'); await has(h, 'עוד לא ענו: דודה. לא מחכים ל: סבתא.');
+    assert.equal(await live(h, 'count'), 'ענו 3 מתוך 4'); await ans(d, 'מזגן'); await has(h, 'כל השאר ענו. לא מחכים ל: סבתא.');
+    await sleep(750); await h.click('[aria-label="לחכות לסבתא"]'); await has(h, 'עוד לא ענו: סבתא'); await sleep(750); await h.click('[aria-label="לא לחכות לסבתא"]');  // ביטול בנגיעה אחת
+    await next(h); assert.equal(await live(h, 'next'), 'לשאלה הבאה'); await next(h); await has(i, 'חטיף');
+    for (const p of [h, t, i, d]) await ans(p, 'במבה'); await has(h, 'כל השאר ענו, חושפים'); await h.reload(); await has(h, 'כל השאר ענו, חושפים');
+    await ans(s, 'ביסלי'); await has(h, 'כולם ענו, חושפים'); assert.equal(await live(h, 'count'), 'ענו 5 מתוך 5'); await next(h); await pts(s, 5);  // ענתה, ושוב מחכים לה
+    await next(h); await next(h); await has(h, 'מחכים לכולם'); await has(i, 'ענו 0 מתוך 5');
+  },
+  async 'הטלפון של המנחה לא עונה, או נסגר'() {
+    const h = await open(3), [i, a] = await Promise.all(['אמא', 'אבא'].map(n => join(h, n))), no = 'אין כרגע קשר עם הטלפון של המנחה', id = U + '#' + h.id;
+    await h.goto('about:blank'); await sleep(13000); assert(!(await i.innerText('#app')).includes(no));                              // בלובי המנחה יוצא לשלוח את הקישור
+    const d = await phone('דודה', h.id); await d.waitForSelector('#jn'); await sleep(400); await d.fill('#jn', 'דודה'); await d.click('button:has-text("נכנסים")');
+    await has(d, no + '. כשהקשר יחזור, תיכנסו לבד.', 16000); await h.goto(id); await has(d, 'נכנסת');
+    await next(h); await next(h); await has(i, 'בכל בית'); await ans(a, 'שטיח'); await h.goto('about:blank');
+    await i.fill('#ans', 'מזגן'); await i.click('button:has-text("שליחה")'); await has(i, no + '. התשובה שלך שמורה כאן ותישלח לבד.', 16000); await has(a, no + '. נמשיך כשהקשר יחזור.');
+    await i.reload(); await has(i, 'שולחים'); await sleep(2500); assert(!(await i.innerText('#app')).includes(no));                      // הודעה שמורה היא לא סימן, וגם לא מכריזים מיד
+    await h.goto(id); await has(i, 'התשובה התקבלה'); await has(h, 'לא ענו'); assert(!(await a.innerText('#app')).includes(no));
+    // קישור חדש: כולם יודעים, גם מי שהיה מנותק וגם מי שנכנס אחר כך
+    await a.goto('about:blank'); await h.click('[data-act=ng]'); await h.click('[data-act=new]'); await has(i, 'המשחק הזה נסגר'); await h.waitForSelector('#hn');
+    await a.goto(id); await has(a, 'המשחק הזה נסגר'); const n = await phone('חדש', h.id); await has(n, 'המשחק הזה נסגר');
+    await h.goto('about:blank'); await h.goto(id); await has(i, 'מזגן'); await has(a, 'שטיח');                                      // המנחה חזר לקישור הישן: ממשיכים
+  },
 };
 (async () => {
   const srv = spawn('node', [__dirname + '/broker.mjs'], { stdio: 'inherit' }); await sleep(1200);
