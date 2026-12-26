@@ -167,6 +167,8 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 .now{padding-top:calc(11px + env(safe-area-inset-top));padding-bottom:20px;gap:8px}.now .round{margin-top:0}.now .q{font-size:29px}
 .now~.time svg{height:30px}.now~form{gap:10px;margin-top:-12px}.now~.ripe #late:empty{margin-top:-10px}.now~form label{gap:4px}.now~form button{min-height:52px}
 }
+/* דף מוגדל מאוד: הסרגל היה ממלא את כל המסך, אז הוא נגלל עם הדף */
+@media(max-height:300px){html{scroll-padding-bottom:0}.host{position:static}.host *{scroll-margin-bottom:0}}
 
 [data-live=quiet]{font-weight:700;margin-top:4px}
 

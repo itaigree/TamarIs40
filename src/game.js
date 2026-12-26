@@ -236,7 +236,10 @@ const waiting = () => missing().filter(p => !isAway(p.id));
 const typing = () => isHost && S.phase === 'show' && S.q === lastQ() && (S.sec == null ? !secret() : adding && !S.sec);
 const unsure = () => S.phase === 'lobby' ? !S.bd : S.phase === 'ask' ? waiting().length > 0 : typing() && !val('ts'); // לפני זה שואלים שוב
 let armT = 0;
-function setArm(v) { clearTimeout(armT); arm = v; if (v) { armT = setTimeout(() => { arm = false; paint(); }, 5000); paint(); } }
+function setArm(v) { // השאלה "בכל זאת?" מופיעה רק על הכפתור, אז היא גם נאמרת
+  clearTimeout(armT); if (arm && !v) say(''); arm = v;
+  if (v) { armT = setTimeout(() => { setArm(false); paint(); }, 5000); paint(); say(LIVE.next()); }
+}
 function next() {
   if (S.phase === 'lobby' && !saveQs()) return needQs();
   if (unsure() && !arm) return setArm(true);
@@ -304,7 +307,7 @@ function ownDoc(d) {
   if (!me || d?.id !== me.id || d.g !== me.g || !d.ans) return;
   const newer = d.t >= me.t, [o, n] = newer ? [me, d] : [d, me], m = { ...n, ans: { ...o.ans, ...n.ans }, sec: n.sec || o.sec };
   if (JSON.stringify(m) === JSON.stringify(me)) return;
-  if (S && secOf(m) !== secOf(me) && !val('sec')) curKey = ''; // הסוד שחזר צריך להופיע בשדה
+  if (S && secOf(m) !== secOf(me) && !val('sec')) redo = true; // הסוד שחזר צריך להופיע בשדה
   me = m; save();
   if (size(m) > size(n) && (newer || !acked())) sendMe(true);
   paint();
@@ -540,7 +543,7 @@ const LIVE = {
   count: () => S.phase === 'ask' ? `ענו ${S.done.length} מתוך ${S.done.length + waiting().length}` : S.players.length === 1 ? 'משתתף אחד בפנים' : `${S.players.length} משתתפים בפנים`,
   guess: () => herTurn() && (edit || !given()) ? '' : `<div class="ripe guess">${sprig(10)}<p>${herTurn() ? GUESSED : `הפעם מנחשים: מי שיכתוב בדיוק מה ש${esc(S.bday)} כתבה יקבל 10 נקודות.`}</p></div>`, // גם כשאף אחת לא מסומנת: המנחה מקליד בשמה
   said: () => esc(given()),
-  secs: el => { const n = Math.min(S.secs, Math.ceil(left())); return over() ? '' : el._h || (n > 1 ? `יש ${n} שניות לענות` : ''); }, // כמה היה כשהשאלה נפתחה כאן
+  secs: el => { const n = Math.min(S.secs, Math.ceil(left())); if (over()) return ''; if (Math.abs(el._n - n) < 3) return el._h; el._n = n; return n > 1 ? `יש ${n} שניות לענות` : ''; }, // מתעדכן כל שלוש שניות
   ok: () => !acked() ? 'שולחים…' : herTurn() ? 'התשובה הסודית נשמרה' : 'התשובה התקבלה',
   secgo: () => secOf(me) ? 'עדכון התשובה' : 'שמירה בסוד',
   secok: () => secOf(me) ? (acked() ? 'התשובה הסודית נשמרה.' : 'שולחים…') : '',
@@ -621,11 +624,10 @@ function markSeen() {
   saw('offer', S.phase === 'lobby' && !S.bd && bdGuess()?.id || '');
 }
 
-function fill(root) {
-  for (const el of root.querySelectorAll('[data-live]')) {
-    const h = LIVE[el.dataset.live](el);
-    if (el._h !== h) { if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h; fill(el); }
-  }
+function fill(root) { root.querySelectorAll('[data-live]').forEach(put); }
+function put(el) {
+  const h = LIVE[el.dataset.live](el);
+  if (el._h !== h) { if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h; fill(el); }
 }
 // הגובה של הסרגל ושל הודעת החיבור, כדי שמה שמקבל את הפוקוס לא יסתתר מאחוריהם
 function pad() {
@@ -640,7 +642,9 @@ function land(f, moved, redrawn) {
   if (moved) return go(app.querySelector('h1'));
   if (to && (gone || redrawn)) return to();
   if (redrawn && go(app.querySelector('.sent, [data-form=secret] h2')) || !gone) return;
-  go(document.getElementById(f.id), f.selectionStart) || focusOn(f.dataset.act, f.dataset.id, f.dataset.k);
+  if (go(document.getElementById(f.id), f.selectionStart)) return;
+  if (f.matches('input, textarea, select')) go(app.querySelector('h1')); // השדה נעלם באמצע ההקלדה. על כפתור, הרווח הבא היה לוחץ עליו
+  else focusOn(f.dataset.act, f.dataset.id, f.dataset.k);
 }
 // מה שקורא מסך אומר מעצמו, מחוץ ל-app: שהתשובה התקבלה, התוצאה שלי כשהיא נחשפת וכשהיא משתנה, והתשובה הסודית כשהיא
 // מתגלה. את השאלה הוא אומר כשהמיקוד עובר לכותרת. mailed: שלחתי תשובה והמנחה עוד לא אישר אותה
@@ -652,16 +656,16 @@ function speak(first, moved) {
   const now = curKey.startsWith('show') ? [S.q === lastQ() && S.sec != null && `התשובה הסודית של ${esc(S.bday)}: ${esc(S.sec) || 'נשארה סודית'}.`, mine(true)] : [];
   const t = now.filter((x, i) => x && x !== told[i]).join(' '); told = now; if (t && !first) say(t);
 }
-let curKey = '', curBar;
+let curKey = '', redo = false, curBar; // redo: לצייר שוב את אותו מסך
 function paint() {
   let [k, html] = view(); k += '|' + (inGame() && S.g || ''); // בכניסה לא מציירים שוב כשהמשחק מגיע, כדי לא למחוק שם שכבר מוקלד
-  const f = document.activeElement, first = !curKey, redrawn = k !== curKey, name = k => k.replace(/:[^]*\|/, '|'), moved = name(k) !== name(curKey);
+  const f = document.activeElement, first = !curKey, redrawn = redo || k !== curKey, name = k => k.replace(/:[^]*\|/, '|'), moved = name(k) !== name(curKey);
   if (redrawn) {
-    curKey = k; asking = undoQs = null; noQs = choosing = false; shown = ''; document.querySelector('.conf')?.remove(); app.innerHTML = html; scrollTo(0, 0);
+    curKey = k; redo = false; asking = undoQs = null; noQs = choosing = false; shown = ''; document.querySelector('.conf')?.remove(); app.innerHTML = html; scrollTo(0, 0);
     setTimeout(() => app.querySelector('.pop')?.classList.remove('pop'), 2600);
     if (k.startsWith('end')) dropDates();
   }
-  fill(app); if (redrawn && naming) aim = nameFocus; // סומנה ככלת יום ההולדת בזמן שהיא כותבת שם
+  fill(app); if (redrawn && naming) aim = () => nameFocus(f.id === 'rn' ? f.selectionStart : undefined); // סומנה ככלת יום ההולדת בזמן שהיא כותבת שם
   if (!first) land(f, moved, redrawn); speak(first, moved);
   saw('orig', curKey + !!undoQs); saw('edit', curKey);
   const n = app.querySelector('[data-live=mine] b'); // הנקודות השתנו על המסך (איחוד, הפרדה, פסילה, תשובה שהתעכבה): המספר זז פעם אחת
@@ -684,9 +688,11 @@ function tick() {
     flags = f; return paint();
   }
   const b = document.getElementById('bar'); if (!b || !S?.secs) return;
+  put(app.querySelector('[data-live=secs]'));
   const late = document.getElementById('late'), n = left();
-  if (late) { // "נשארו 10 שניות" יורד אחרי ארבע שניות, לפני שהוא מפסיק להיות נכון
-    const t = app.querySelector('.note .err') ? '' : n > 0 ? (S.secs > 10 && n <= 10 && n > 6 && !given() ? 'נשארו 10 שניות' : '') : given() ? 'הזמן נגמר. אם לא שולחים, התשובה הקודמת נשארת.' : val('ans') || val('sec') ? 'הזמן נגמר. מה שכתוב כאן יישלח לבד בחשיפה.' : 'הזמן נגמר. אפשר עדיין לענות עד החשיפה.';
+  if (late) { // "נשארו 10 שניות" רק בשדה שכבר היה פתוח אז, ויורד אחרי ארבע שניות, לפני שהוא מפסיק להיות נכון
+    late._n ??= n;
+    const t = app.querySelector('.note .err') ? '' : n > 0 ? (S.secs > 10 && late._n > 10 && n <= 10 && n > 6 && !given() ? 'נשארו 10 שניות' : '') : given() ? 'הזמן נגמר. אם לא שולחים, התשובה הקודמת נשארת.' : val('ans') || val('sec') ? 'הזמן נגמר. מה שכתוב כאן יישלח לבד בחשיפה.' : 'הזמן נגמר. אפשר עדיין לענות עד החשיפה.';
     if (late.textContent !== t) late.textContent = t;
   }
   [...b.children].forEach((x, i) => x.classList.toggle('gone', i >= Math.ceil(n / S.secs * 12)));
@@ -711,9 +717,9 @@ async function copy(btn, text) {
 // מיקוד בלי לגלול את הדף, חוץ משדה, ומכפתור כשעובדים במקלדת. מחזיר אם הוא באמת עבר לשם
 function go(el, at = 99) {
   if (!el) return false;
-  const field = el.tagName === 'INPUT', button = el.tagName === 'BUTTON'; if (!field && !button) el.tabIndex = -1;
-  el.focus({ preventScroll: !field || !!el.closest('.host') });
-  if (field) el.setSelectionRange(at, at); else if (button && keys) el.scrollIntoView({ block: 'nearest' });
+  const field = el.tagName === 'INPUT', button = el.tagName === 'BUTTON', bar = !!el.closest('.host'); if (!field && !button) el.tabIndex = -1;
+  el.focus({ preventScroll: !field || bar });
+  if (field) el.setSelectionRange(at, at); if (field ? bar : button && keys) el.scrollIntoView({ block: 'nearest' });
   return el === document.activeElement;
 }
 // אותו כפתור אחרי ציור מחדש. אם הוא כבר לא שם: הראשון מסוגו, מה שהוא פועל עליו, הכפתור הראשי, ולבסוף הכותרת
@@ -723,7 +729,7 @@ function focusOn(act, id, k) {
   if (document.activeElement.dataset.live === 'next') (seen.bar ||= {}).t = performance.now(); // המיקוד הגיע אליו לבד, אז הלחיצה הבאה עוד לא שלו
 }
 function hold(b, act) { asking = { id: b.dataset.id, act }; paint(); focusOn('keep', asking.id); app.querySelector('.people .tip')?.scrollIntoView({ block: 'center' }); }
-const nameFocus = () => go(document.getElementById('rn'));
+const nameFocus = at => go(document.getElementById('rn'), at);
 const ACT = {
   next, back,
   edit() { edit = true; aim = () => go(document.getElementById('ans') || document.getElementById('sec')); paint(); },
@@ -748,7 +754,7 @@ const ACT = {
   },
   addsec() { adding = true; aim = () => go(document.getElementById('ts')); paint(); },
   ng() { newAsk = !newAsk; paint(); if (newAsk) app.querySelector('.ask')?.scrollIntoView({ block: 'center' }); },
-  again() { again(); if (repeats().length) document.getElementById('qs').closest('details').scrollIntoView(); },
+  again() { again(); if (repeats().length) { document.getElementById('qs').closest('details').scrollIntoView(); go(app.querySelector('[data-live=again]')); } },
   x(b) { hold(b, 'kick'); },
   keep(b) { const act = asking.act === 'kick' ? 'x' : 'crown'; asking = null; paint(); focusOn(act, b.dataset.id); }, kick(b) { asking = null; kick(b.dataset.id); focusOn('x'); },
   skip(b) {
@@ -812,7 +818,7 @@ const FORM = {
   typed() {
     if (!ready('bar')) return;
     const t = val('ts'); if (!t && !arm) return setArm(true);
-    setArm(false); showSecret(t);
+    setArm(false); aim = () => focusOn('next'); showSecret(t);
   },
 };
 app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ready(GUARD[b.dataset.act])) ACT[b.dataset.act](b); wake(); });
@@ -828,6 +834,7 @@ app.addEventListener('input', e => { // הטיוטה נשמרת בטלפון, כ
   save(); tick();
 });
 app.addEventListener('change', e => { if (S && e.target.closest('#qs')) saved(); });
+app.addEventListener('focusin', e => { if (keys && e.target.closest('.qn')) e.target.scrollIntoView({ block: 'nearest' }); }); // הדפדפן גולל רק עד הסמן, ותחתית השדה נשארת מאחורי הסרגל
 app.addEventListener('beforeinput', e => { if (e.target.closest('.qn') && /^insert(LineBreak|Paragraph)$/.test(e.inputType)) e.preventDefault(); }); // שאלה היא שורה אחת, גם כשהיא נשברת
 app.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dataset.form](e.target); wake(); });
 addEventListener('hashchange', () => location.reload());
