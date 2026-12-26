@@ -57,6 +57,7 @@ summary{padding:13px 0;font-weight:700;cursor:pointer;min-height:44px}
 details .stack{padding:2px 0 20px}
 details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;padding:11px 12px}
 .err{color:#9c1c10;font-weight:700}
+#late:empty{margin-top:-16px}
 
 /* מקרא הניקוד */
 .key{list-style:none;border-top:1px solid var(--line)}
@@ -73,17 +74,22 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 .chip{background:var(--sage);font-weight:700;border-radius:6px;padding:7px 13px;display:inline-flex;align-items:center;gap:6px;line-height:1.25;overflow-wrap:anywhere}
 .chip.pick{padding:0;gap:0}
 .chip button{all:unset;box-sizing:border-box;cursor:pointer;min-height:46px;padding:7px 15px;display:grid;place-items:center;border-radius:6px}
-.chip .x{padding:7px 11px 7px 13px;margin-inline-start:-8px;font-size:21px;color:var(--mute)}
+.chip .x{width:44px;padding:0;font-size:21px;color:var(--mute);border-inline-start:1px solid var(--line);border-start-start-radius:0;border-end-start-radius:0}
 .chip button:disabled{cursor:default}
 .chip button:focus-visible{outline:3px solid var(--amber)}
-.chip.bd{background:var(--ripe);color:#fff}.chip.bd .x{color:#f0d3c4}
+.chip.bd{background:var(--ripe);color:#fff}.chip.bd .x{color:#f0d3c4;border-color:#8a4a40}
+.people .tip{flex:1 0 100%;background:var(--sage);border-radius:6px;padding:6px 13px;padding-inline-end:6px;overflow-wrap:anywhere}
 .manage{margin-top:auto;padding-top:18px;display:grid;gap:14px}.manage+.host{margin-top:0}
 .manage details .stack{padding-bottom:16px}
 .ask{background:var(--sage);margin:0 calc(var(--gut)*-1);padding:20px var(--gut)}
 
 /* התשובה הסודית: תמר בשל */
 .ripe{background:var(--ripe);color:#fff;margin:0 calc(var(--gut)*-1);padding:24px var(--gut) 26px;display:grid;gap:14px}
-.band+.ripe{margin-top:-22px}
+.band+.ripe,.band+[data-live=guess]{margin-top:-22px}
+[data-live=guess]:empty,[data-live=shut]:empty{display:none}
+.guess{grid-template-columns:auto minmax(0,1fr);align-items:center;padding-block:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+.guess .sprig{height:52px;width:44px}
+@media(max-width:350px){.guess{grid-template-columns:none;padding-block:8px;font-size:16px;line-height:1.3}.guess .sprig{display:none}.band+[data-live=guess]{position:relative;margin-top:-32px}}
 .ripe .soft{color:#f0d3c4}
 .ripe button{background:#fff;color:var(--ripe)}
 .ripe input[type=text]{background:#fff;border-color:#e0a93c}
@@ -120,8 +126,12 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 /* סרגל המנחה */
 .host{position:sticky;bottom:0;margin:auto calc(var(--gut)*-1) calc(-26px - env(safe-area-inset-bottom));padding:14px var(--gut) calc(16px + env(safe-area-inset-bottom));background:var(--sage);display:grid;gap:11px;box-shadow:0 0 0 100vmax var(--sage);clip-path:inset(0 -100vmax)}
 .host .soft{font-size:16px;line-height:1.35}
+.host button.sure{background:var(--ripe)}.host button.sure:active{background:#7a251b}
 .tip{display:flex;align-items:center;gap:9px;font-size:16px;line-height:1.3}
+.host .people{max-height:40vh;overflow:auto;margin-top:9px}.host .chip{background:#fff}.host .chip.on{background:var(--leaf);color:#fff}
 .tip span{flex:1}.tip button{width:auto;min-height:44px;padding:8px 15px;font-size:16px;flex:none}
+
+[data-live=quiet]{font-weight:700;margin-top:4px}
 
 /* תוצאות */
 .rank{list-style:none;margin:0;padding:0}
