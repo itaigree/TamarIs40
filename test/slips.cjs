@@ -12,7 +12,7 @@ const T = {
     await reveal(h); await pts(a, 5); await pts(h, 5); assert((await live(i, 'mine')).includes('לא שלחת'));
     // תשובה שהתקבלה לא מוחלפת בעריכה שלא הסתיימה, וטיוטה לא עוברת לשאלה הבאה
     await next(h); await has(a, 'חטיף'); assert.equal(await a.inputValue('#ans'), '');
-    await ans(a, 'במבה'); await a.click('[data-act=edit]'); await a.fill('#ans', 'ביס'); await i.fill('#ans', 'במבה');
+    await ans(a, 'במבה'); await tap(a, '[data-act=edit]'); await a.fill('#ans', 'ביס'); await i.fill('#ans', 'במבה');
     await reveal(h); await pts(a, 8); await pts(i, 3); assert(!(await live(a, 'ans')).includes('ביס'));
     // טלפון שחזר רק אחרי החשיפה מקבל הודעה כנה
     await next(h); await has(h, 'לוח התוצאות'); await next(h); await has(i, 'מאפיין'); assert.equal(await i.inputValue('#ans'), '');
@@ -96,7 +96,7 @@ const T = {
     // ממשיכים מדפדפן אחר: התשובה, הנקודות והסוד עוברים, והטלפון הראשון נשאר מעודכן
     const other = async n => { const p = await phone(n + '2', h.id); await p.waitForSelector('#jn'); await sleep(400); await p.fill('#jn', n); await p.click('button:has-text("נכנסים")'); await p.click('[data-act=takeover]'); return p; };
     await ans(i, 'ביסלי'); const [i2, t2] = await Promise.all([other('אמא'), other('תמר')]); await has(i2, 'ביסלי'); await pts(i2, 3); assert.equal(await live(h, 'count'), 'ענו 2 מתוך 4');
-    await i2.click('[data-act=edit]'); await ans(i2, 'קליק'); await has(i, 'קליק'); await has(i, 'התשובה התקבלה'); await ans(t2, 'אפרופו'); await ans(h, 'דובונים');
+    await tap(i2, '[data-act=edit]'); await ans(i2, 'קליק'); await has(i, 'קליק'); await has(i, 'התשובה התקבלה'); await ans(t2, 'אפרופו'); await ans(h, 'דובונים');
     await next(h); await pts(i, 8); await next(h); await next(h); await has(t2, 'התשובה הסודית נשמרה'); assert.equal(await live(t2, 'said'), 'הצחוק'); await ans(c, 'הצחוק');
     await reveal(h); await next(h); await pts(c, 20);
   },
