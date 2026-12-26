@@ -20,7 +20,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  // המנחה מסמן מי כלת יום ההולדת: קודם טעות, ואז תיקון
  await nx(); await has(host,'להתחיל בלי לסמן'); await shot(host,'03a-unmarked');
  await tap('.chip button:has-text("אמא")'); await has(ima,'שאלה סודית'); await ima.fill('#sec','טעות'); await ima.click('button:has-text("בסוד")'); await has(host,'אמא כבר כתבה');
- await tap('.chip button:has-text("תמר")'); await has(noa,'שאלה סודית'); await has(host,'ועוד לא ענתה'); await sleep(200); assert(!(await txt(ima)).includes('שאלה סודית'));
+ await tap('.chip button:has-text("תמר")'); await has(host,'להעביר את הסימון מאמא לתמר?'); await tap('[data-act=move]'); await has(noa,'שאלה סודית'); await has(host,'ועוד לא ענתה'); await sleep(200); assert(!(await txt(ima)).includes('שאלה סודית'));
  await noa.fill('#sec','הצחוק שלה'); await noa.click('button:has-text("בסוד")'); await has(noa,'נשמרה'); await shot(noa,'03-secret');
  await has(host,'כבר כתבה'); await shot(host,'04-lobby');
  const ans=async(p,t)=>{await p.fill('#ans',t);await p.click('button:has-text("שליחה")');await has(p,'התקבלה')};
@@ -60,7 +60,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  // משחק נוסף עם אותם אנשים: הכול מתאפס, הסימון נשאר, ושאלה שהשתנתה מגיעה לכולם
  await host2.click('[data-act=ng]'); await sleep(150); await shot(host2,'19-newgame'); await host2.click('[data-act=again]');
  for(const p of P) await has(p,'נכנסת'); assert.equal(await host2.locator('.conf').count(),0); await has(noa,'שאלה סודית'); assert.equal(await noa.inputValue('#sec'),''); await has(host2,'ועוד לא ענתה');
- await host2.click('summary:has-text("שינוי השאלות")'); await host2.fill('#q0','משהו שיש במקרר'); await host2.click('button:has-text("שמירת השאלות")'); await has(host2,'השאלות נשמרו'); await shot(host2,'20-lobby2');
+ await host2.click('summary:has-text("שינוי השאלות")'); await host2.fill('#q0','משהו שיש במקרר'); await host2.locator('#q0').blur(); await host2.waitForFunction(()=>document.querySelector('.saved [role=status]').textContent==='נשמר'); await shot(host2,'20-lobby2');
  await noa.fill('#sec','חדש'); await noa.click('button:has-text("בסוד")'); await has(host2,'כבר כתבה');
  await nx(host2); await has(ima,'משהו שיש במקרר'); await exp([[ima,0],[noa,0]]);
  await ans(host2,'חלב'); for(const [p,t] of [[ima,'חלב'],[aba,'ביצים'],[noa,'טחינה'],[dani,'חומוס'],[ruti,'לימון']]) await ans(p,t);
