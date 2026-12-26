@@ -18,5 +18,5 @@
 npm install
 # עורכים את src/game.js (שאלות: DEFAULT_QS), src/style.css, src/index.html
 npm run build
-npm test        # משחק מלא עם 7 טלפונים מדומים, דורש playwright
+npm test        # משחק מלא עם 7 טלפונים מדומים, ואז טעויות של מסיבה. דורש playwright
 ```

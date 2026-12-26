@@ -1,0 +1,61 @@
+// טעויות של מסיבה: טקסט שלא נשלח, נגיעה כפולה, הוצאה בטעות, טלפון שנעלם. כל קטע הוא חדר נפרד, וכולם רצים במקביל
+const { chromium } = require('playwright'), { spawn } = require('child_process'), assert = require('assert');
+const sleep = t => new Promise(r => setTimeout(r, t)), U = 'http://localhost:9000/';
+const QS = ['משהו שהיה בכל בית', 'חטיף מהילדות', '', '', '', '', '', 'דבר שהכי מאפיין את {שם}'];
+let b; const errs = [];
+async function phone(n, id = '', o = {}) {
+  const c = await b.newContext({ viewport: { width: 390, height: 780 } });
+  await c.addInitScript(({ QS, skew }) => {
+    if (location.protocol === 'about:') return;
+    window.NADIR_BROKERS = ['ws://localhost:9001', 'ws://localhost:9002'];
+    const cat = i => i < 3 ? 'נוסטלגיה' : i < 6 ? 'גיל 40' : 'כלת יום ההולדת';
+    localStorage['nadir:qs'] ||= JSON.stringify({ all: QS.map((q, i) => [cat(i), q]), secs: 45 });
+    if (skew) { const real = Date.now.bind(Date); Date.now = () => real() + skew; }
+  }, { QS, skew: o.skew });
+  const p = await c.newPage(); p.n = n; p.on('pageerror', e => errs.push(n + ': ' + e.message));
+  await p.goto(U + (id && '#' + id)); return p;
+}
+const has = (p, t, ms = 8000) => p.waitForFunction(t => document.getElementById('app').innerText.includes(t), t, { timeout: ms })
+  .catch(async () => { throw new Error(`${p.n}: missing "${t}" in\n${await p.innerText('#app')}`); });
+const live = (p, k) => p.locator(`[data-live=${k}]`).first().innerText();
+const pts = (p, v) => p.waitForFunction(v => parseInt(document.querySelector('[data-live=pts]')?.innerText) === v, v, { timeout: 6000 })
+  .catch(async () => { throw new Error(`${p.n}: expected ${v} points, has ${await live(p, 'pts')}`); });
+async function open(secs) { // מנחה. secs: שעון קצר מאלה שבתפריט
+  const h = await phone('host'); await h.fill('#hn', 'דניאל');
+  if (secs) await h.evaluate(v => { const s = document.getElementById('secs'); s.add(new Option(v, v)); s.value = v; }, String(secs));
+  await h.click('form button:has-text("פתיחת משחק")'); await has(h, 'מצטרפים'); h.id = h.url().split('#')[1]; return h;
+}
+async function join(h, n, o) { const p = await phone(n, h.id, o); await p.waitForSelector('#jn'); await sleep(400); await p.fill('#jn', n); await p.click('button:has-text("נכנסים")'); await has(p, 'נכנסת'); return p; }
+const ans = async (p, t) => { await p.fill('#ans', t); await p.click('button:has-text("שליחה")'); await has(p, 'התקבלה'); };
+const next = async h => { await sleep(750); await h.click('[data-act=next]'); };              // נגיעה אחת, אחרי שקוראים את הכפתור
+const reveal = async h => { await next(h); if ((await live(h, 'next').catch(() => '')).includes('בכל זאת')) await next(h); };
+const mark = (h, n) => h.click(`[data-act=crown]:has-text("${n}")`);
+
+const T = {
+  async 'מה שנכתב ולא נשלח'() {
+    const h = await open(4), [t, i, a] = await Promise.all([join(h, 'תמר'), join(h, 'אמא', { skew: -300000 }), join(h, 'אבא')]);
+    await mark(h, 'תמר'); await has(t, 'שאלה סודית'); await next(h); await has(i, 'בכל בית');
+    await a.locator('#ans').pressSequentially('שטיח'); await h.locator('#ans').pressSequentially('טלפון');
+    await a.reload(); await a.waitForSelector('#ans'); assert.equal(await a.inputValue('#ans'), 'שטיח');       // הטיוטה שורדת רענון
+    await i.reload(); await i.waitForSelector('#ans'); await sleep(300); assert.equal(await i.innerText('#late'), ''); // שעון לא מכוון לא מכריז שהזמן נגמר
+    await has(a, 'יישלח לבד בחשיפה', 7000); await has(i, 'אפשר עדיין לענות עד החשיפה', 7000); assert.equal(await a.inputValue('#ans'), 'שטיח');
+    await reveal(h); await pts(a, 5); await pts(h, 5); assert((await live(i, 'mine')).includes('לא שלחת'));
+    // תשובה שהתקבלה לא מוחלפת בעריכה שלא הסתיימה, וטיוטה לא עוברת לשאלה הבאה
+    await next(h); await has(a, 'חטיף'); assert.equal(await a.inputValue('#ans'), '');
+    await ans(a, 'במבה'); await a.click('[data-act=edit]'); await a.fill('#ans', 'ביס'); await i.fill('#ans', 'במבה');
+    await reveal(h); await pts(a, 8); await pts(i, 3); assert(!(await live(a, 'ans')).includes('ביס'));
+    // טלפון שחזר רק אחרי החשיפה מקבל הודעה כנה
+    await next(h); await has(h, 'לוח התוצאות'); await next(h); await has(i, 'מאפיין'); assert.equal(await i.inputValue('#ans'), '');
+    await i.fill('#ans', 'הצחוק'); await i.goto('about:blank');
+    // הסוד של כלת יום ההולדת נכתב ולא נשמר
+    await t.fill('#sec', 'הצחוק שלה'); await a.fill('#ans', 'צחוק שלה');
+    await reveal(h); await has(h, 'מה תמר כתבה?'); await next(h); await pts(a, 18); await has(t, 'הצחוק שלה');
+    await sleep(4200); await i.goto(U + '#' + h.id); await has(i, 'אחרי החשיפה');
+  },
+};
+(async () => {
+  const srv = spawn('node', [__dirname + '/broker.mjs'], { stdio: 'inherit' }); await sleep(1200);
+  b = await chromium.launch(); let bad = 0; const only = process.argv[2];
+  await Promise.all(Object.entries(T).filter(([n]) => !only || n.includes(only)).map(([n, f]) => f().then(() => console.log('ok', n), e => { bad++; console.error('FAIL', n, e.message); })));
+  console.log('errors', errs); await b.close(); srv.kill(); process.exit(bad || errs.length ? 1 : 0);
+})();

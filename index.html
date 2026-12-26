@@ -76,6 +76,7 @@ summary{padding:13px 0;font-weight:700;cursor:pointer;min-height:44px}
 details .stack{padding:2px 0 20px}
 details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;padding:11px 12px}
 .err{color:#9c1c10;font-weight:700}
+#late:empty{margin-top:-16px}
 
 /* מקרא הניקוד */
 .key{list-style:none;border-top:1px solid var(--line)}
@@ -2626,13 +2627,14 @@ const Net = {
       });
       c.on('close', () => this.h.link());
       c.on('error', () => {});
-      c.on('message', async (topic, buf) => {
+      c.on('message', async (topic, buf, pkt) => {
         const sub = topic.slice(this.base.length + 1);
         if (!buf.length) return;
         try {
           const raw = Uint8Array.from(atob(buf.toString()), x => x.charCodeAt(0));
           const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, this.key, raw.slice(12))));
-          if (sub === 's') this.h.state(o); else if (sub === 'hi') this.h.hi(); else this.h.doc(o);
+          if (sub === 's') this.h.state(o, !pkt.retain); // הודעה שמורה מגיעה גם כשאף אחד לא שם
+          else if (sub === 'hi') this.h.hi(); else this.h.doc(o);
         } catch {}
       });
       return c;
@@ -2652,8 +2654,9 @@ const Net = {
 
 /* ---------- מצב ---------- */
 let room = '', isHost = false, me = null, S = null, docs = new Map();
+let dr = { ans: {} }; // מה שנכתב ועוד לא נשלח, באותו מבנה של me
 let newAsk = false, edit = false, sel = new Set(), nope = new Set(), arm = false, err = '', startAt = 0, startQ = '', formClash = null;
-const save = () => room && store.set('nadir:' + room, { me, isHost, S: isHost ? S : null, docs: isHost ? [...docs.values()] : null, at: Date.now() });
+const save = () => room && store.set('nadir:' + room, { me, isHost, S: isHost ? S : null, docs: isHost ? [...docs.values()] : null, dr, at: Date.now() });
 const link = () => location.href.split('#')[0] + '#' + room;
 const qText = i => S.qs[i][1].replaceAll('{שם}', S.bday);
 const lastQ = () => S.qs.length - 1;
@@ -2665,6 +2668,8 @@ const isBd = id => !!id && S.bd === id;
 const bdLocked = () => S.q === lastQ() && S.phase !== 'ask';
 const secOf = d => d?.sec && d.sec.q === S.qs[lastQ()][1] ? d.sec.a : '';
 const secret = () => secOf(docs.get(S.bd));
+const closed = () => S.phase === 'ask' ? S.q - 1 : S.q; // השאלה האחרונה שכבר נחשפה
+const draft = q => dr.g === S.g && dr.ans[q] || '';
 // S.g הוא מספר המשחק בחדר: תשובות ממשחק קודם לא נספרות
 const fit = d => { if (d.g !== S.g) { d.g = S.g; d.ans = {}; d.sec = null; } return d; };
 
@@ -2673,7 +2678,8 @@ let pubT = 0;
 function push() { // שינוי במשחק
   S.v = Math.max(S.v + 1, Date.now()); save(); paint(); sendSoon();
 }
-function sendSoon() { if (!pubT) pubT = setTimeout(() => { pubT = 0; Net.send('s', S); }, 120); }
+function sendSoon() { if (!pubT) pubT = setTimeout(() => { pubT = 0; beat(); }, 120); }
+const beat = () => Net.send('s', { ...S, now: Date.now() });
 function sync() { // בונה את רשימת השחקנים ומי ענה מתוך מה שהגיע מהטלפונים
   const L = [...docs.values()].filter(d => !S.out.includes(d.id)).sort((a, b) => a.j - b.j);
   S.players = L.map(d => ({ id: d.id, name: d.name, t: d.t }));
@@ -2686,13 +2692,18 @@ function gotDoc(d) {
   docs.set(d.id, d);
   if (!S) return;
   fit(d);
-  // תשובה שיצאה רגע לפני החשיפה והתעכבה בדרך
-  if (S.phase === 'show' && Date.now() - S.shown < 4000 && d.ans[S.q] && !S.sec && !(isBd(d.id) && S.q === lastQ()) && !S.A[S.q].some(r => r[0] === d.id))
-    S.A[S.q].push([d.id, d.ans[S.q], norm(d.ans[S.q])]);
+  // תשובה שיצאה עם החשיפה והתעכבה בדרך, גם אם המנחה כבר המשיך הלאה
+  const q = closed(), R = S.A[q];
+  if (R && Math.abs(Date.now() - S.shown) < 4000 && d.ans[q] && !S.out.includes(d.id) && !(isBd(d.id) && q === lastQ()) && !R.some(r => r[0] === d.id)) {
+    const n = norm(d.ans[q]), k = R.find(r => norm(r[1]) === n)?.[2];
+    R.push([d.id, d.ans[q], k ?? n]);
+    if (k == null && q === lastQ() && S.sec && norm(S.sec) === n) S.match = n;
+  }
   sync(); push();
 }
 function ask(q) { S.phase = 'ask'; S.q = q; S.at = Date.now(); sync(); push(); }
 function reveal() {
+  settle(S.q);
   const last = S.q === lastQ();
   S.A[S.q] = [...docs.values()].filter(d => d.ans[S.q] && !S.out.includes(d.id) && !(last && isBd(d.id))).map(d => [d.id, d.ans[S.q], norm(d.ans[S.q])]);
   S.phase = 'show'; S.shown = Date.now(); sel.clear(); sync(); push();
@@ -2746,17 +2757,31 @@ function sendMe(fresh) {
   if (isHost) gotDoc(clone(me));
   Net.send('p/' + me.id, me);
 }
+// מה שנשאר כתוב בשדה כשהשאלה נחשפת נחשב כתשובה, ורק לשאלה שעליה נכתב. תשובה שכבר נשלחה לא מוחלפת
+function settle(q = closed()) {
+  if (!me || dr.g !== S.g) return;
+  let n = 0;
+  for (const i in dr.ans) if (i <= q) {
+    if (dr.ans[i] && !me.ans[i]) { me.ans[i] = dr.ans[i]; n = 1; }
+    delete dr.ans[i];
+  }
+  if (q === lastQ() && isBd(me.id) && secOf(dr) && !secOf(me)) { me.sec = dr.sec; n = 1; }
+  if (n) sendMe(true);
+}
 const handlers = {
-  state(o) {
-    if (S && o.v <= S.v) return;
+  state(o, live) {
+    const gap = live && o.now ? Date.now() - o.now : 0;
+    if (Math.abs(gap) > 2000) { o.at += gap; o.shown += gap; } // השעון בטלפון של המנחה לא מכוון כמו כאן
+    if (S && o.v <= S.v) { if (live && !isHost && o.v === S.v) S.at = o.at; return; }
     if (isHost) { // רק אחרי מעבר לטלפון אחר
       S = o; o.players.forEach((p, i) => docs.has(p.id) || docs.set(p.id, { id: p.id, name: p.name, j: i, t: 0, g: o.g, ans: {} }));
       docs.forEach(fit); me ||= clone(docs.get(o.host.id)); fit(me);
-      sync(); save(); return paint();
+      sync(); settle(); save(); return paint();
     }
     const was = S && S.phase + S.q;
     S = o;
     if (me && me.g !== S.g) { fit(me); sendMe(true); }
+    settle();
     if (was && was !== S.phase + S.q) { edit = false; err = ''; if (S.phase === 'ask') { startQ = 'ask' + S.q; startAt = Date.now(); try { navigator.vibrate?.(60); } catch {} } }
     paint();
   },
@@ -2771,7 +2796,7 @@ setInterval(() => {
   if (!room || document.hidden) return;
   netState();
   if (!Net.up) return;
-  if (isHost) S && Net.send('s', S);              // פעימה: מי שפספס הודעה מתעדכן
+  if (isHost) S && beat();                       // פעימה: מי שפספס הודעה מתעדכן
   else if (!S) Net.send('hi', { t: 1 }, false);
   else if (me && !acked()) sendMe();              // שולחים שוב עד שהמנחה מאשר
 }, 3000);
@@ -2806,7 +2831,7 @@ const level = p => p === 10 ? 'כמו ' + esc(S.bday) : LEVEL[p];
 const hero = mini => `<header class="hero${mini ? ' mini' : ''}">${palm}<div class="logo">${!S || S.bday === 'תמר' ? '<p class="latin">תמר <s>מצוי</s></p>' : ''}<h1>נדיר</h1><p class="sub">משחק ליום הולדת 40</p></div></header>`;
 const KEY = `<ul class="key">${[[5, 'רק אדם אחד כתב'], [3, 'שניים כתבו'], [1, 'שלושה ומעלה כתבו']].map(([n, t]) => `<li>${sprig(n)}<span><strong>${LEVEL[n]}</strong>${t}</span><b>${n}</b></li>`).join('')}</ul>`;
 const secretCard = () => `<form class="ripe" data-form="secret"><h3>שאלה סודית, רק בשבילך</h3><p class="soft">בשאלה האחרונה כולם יקבלו: „${esc(qText(lastQ()))}”. מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>
-<label for="sec">התשובה שלך<input type="text" id="sec" maxlength="40" autocomplete="off" value="${esc(secOf(me))}"></label><button>${secOf(me) ? 'עדכון התשובה' : 'שמירה בסוד'}</button><p class="soft" data-live="secok"></p></form>`;
+<label for="sec">התשובה שלך<input type="text" id="sec" maxlength="40" autocomplete="off" value="${esc(secOf(me) || secOf(dr))}"></label><button>${secOf(me) ? 'עדכון התשובה' : 'שמירה בסוד'}</button><p class="soft" data-live="secok"></p></form>`;
 
 function answers(q, act) {
   const G = groups(S, q); let i = 0;
@@ -2857,7 +2882,7 @@ ${isBd(me.id) ? secretCard() : ''}
   if (S.phase === 'ask') {
     const q = S.q, sec = isBd(me.id) && q === lastQ(), a = me.ans[q], open = edit || !a;
     const body = sec ? secretCard() : open
-      ? `<form data-form="answer"><label for="ans" class="soft">התשובה שלך<input type="text" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" value="${esc(a || '')}"></label><button>שליחה</button><p class="err" id="late" hidden>הזמן נגמר, שולחים עכשיו!</p></form>`
+      ? `<form data-form="answer"><label for="ans" class="soft">התשובה שלך<input type="text" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" value="${esc(draft(q) || a || '')}"></label><button>שליחה</button><p class="err" id="late" role="status"></p></form>`
       : `<div class="sent"><span data-live="ok"></span><b>${esc(a)}</b></div><button class="line" data-act="edit">שינוי התשובה</button>`;
     return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p>`)}${S.secs ? `<div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<p class="soft" data-live="count"></p>${manage}${hostBar('', '<p class="soft" data-live="miss"></p>')}`];
   }
@@ -2887,7 +2912,7 @@ const LIVE = {
   mine: () => {
     if (S.q === lastQ() && isBd(me.id)) return S.sec == null ? 'הפעם כולם ניסו לנחש אותך.' : `<b>${groups(S, S.q).find(g => g.hit)?.ids.length || 0}</b> ניחשו בדיוק מה שכתבת`;
     const g = groups(S, S.q).find(g => g.ids.includes(me.id));
-    if (!g) return 'לא שלחת תשובה בשאלה הזו.';
+    if (!g) return !me.ans[S.q] ? 'לא שלחת תשובה בשאלה הזו.' : acked() ? 'התשובה שלך הגיעה אחרי החשיפה, אז היא לא נספרה.' : 'שולחים את התשובה שלך…';
     const n = g.ids.length;
     return `${sprig(g.pts, g.pts ? '' : 'off')}<b>${g.pts}</b><span>${g.void ? 'התשובה נפסלה' : g.hit ? `בדיוק מה ש${esc(S.bday)} כתבה!` : n === 1 ? 'נדיר! רק לך זה עלה לראש' : n === 2 ? `מצוי. גם ${names(g.ids.filter(i => i !== me.id))} כתב/ה את זה` : `שכיח. עוד ${n - 1} חשבו כמוך`}</span>`;
   },
@@ -2921,15 +2946,20 @@ function paint() {
   }
   for (const el of app.querySelectorAll('[data-live]')) {
     const h = LIVE[el.dataset.live]();
-    if (el._h !== h) { el._h = h; el.innerHTML = h; }
+    if (el._h !== h) { if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h; }
   }
   tick();
 }
+const over = () => S?.phase === 'ask' && S.secs > 0 && Date.now() - (startQ === 'ask' + S.q ? startAt : S.at) >= S.secs * 1000;
 function tick() {
   const b = document.getElementById('bar'); if (!b || !S?.secs) return;
   const t0 = startQ === 'ask' + S.q ? startAt : S.at;
-  const late = document.getElementById('late'); if (late) late.hidden = (Date.now() - t0) / 1000 < S.secs;
-const left = Math.max(0, Math.min(1, 1 - (Date.now() - t0) / 1000 / S.secs));
+  const late = document.getElementById('late');
+  if (late) {
+    const t = !over() ? '' : me.ans[S.q] ? 'הזמן נגמר. אם לא שולחים, התשובה הקודמת נשארת.' : val('ans') ? 'הזמן נגמר. מה שכתוב כאן יישלח לבד בחשיפה.' : 'הזמן נגמר. אפשר עדיין לענות עד החשיפה.';
+    if (late.textContent !== t) late.textContent = t;
+  }
+  const left = Math.max(0, Math.min(1, 1 - (Date.now() - t0) / 1000 / S.secs));
   [...b.children].forEach((x, i) => x.classList.toggle('gone', i >= Math.ceil(left * 12)));
 }
 setInterval(tick, 300);
@@ -2979,12 +3009,18 @@ const FORM = {
     if (formClash) { err = `כבר יש במשחק ${formClash.name}. אם זה מישהו אחר, הוסיפו אות או שם משפחה.`; return paint(); }
     err = ''; me = { id: rnd(8), name, j: Date.now(), t: 0, g: S?.g, ans: {} }; sendMe(true); paint();
   },
-  answer() { const a = val('ans'); if (!a) return; me.ans[S.q] = a; edit = false; document.activeElement?.blur(); sendMe(true); paint(); },
-  secret() { const a = val('sec'); if (!a) return; me.sec = { q: S.qs[lastQ()][1], a }; document.activeElement?.blur(); sendMe(true); paint(); },
+  answer() { const a = val('ans'); if (!a) return; me.ans[S.q] = a; if (dr.g === S.g) delete dr.ans[S.q]; edit = false; document.activeElement?.blur(); sendMe(true); paint(); },
+  secret() { const a = val('sec'); if (!a) return; me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; document.activeElement?.blur(); sendMe(true); paint(); },
   qs(f) { const Q = readQs(); if (!Q) return; Object.assign(S, Q); push(); const b = f.querySelector('button'); b.textContent = 'השאלות נשמרו'; setTimeout(() => b.textContent = 'שמירת השאלות', 1800); },
   typed() { showSecret(val('ts')); },
 };
 app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](b); wake(); });
+app.addEventListener('input', e => { // הטיוטה נשמרת בטלפון, כך שגם רענון לא מוחק אותה
+  if (e.target.id === 'ans') fit(dr).ans[S.q] = val('ans');
+  else if (e.target.id === 'sec') fit(dr).sec = { q: S.qs[lastQ()][1], a: val('sec') };
+  else return;
+  save();
+});
 app.addEventListener('submit', e => { e.preventDefault(); FORM[e.target.dataset.form](e.target); wake(); });
 addEventListener('hashchange', () => location.reload());
 
@@ -2993,7 +3029,7 @@ function connect() { Net.open(room, isHost, handlers); }
   const [r, h] = location.hash.slice(1).split('.');
   if (/^[a-z0-9]{10}$/.test(r)) {
     room = r; const s = store.get('nadir:' + r);
-    if (s) { me = s.me; isHost = s.isHost; if (isHost) { S = s.S; if (S) S.all ||= DEFAULT_QS; docs = new Map((s.docs || []).map(d => [d.id, d])); } }
+    if (s) { me = s.me; isHost = s.isHost; dr = s.dr || dr; if (isHost) { S = s.S; if (S) S.all ||= DEFAULT_QS; docs = new Map((s.docs || []).map(d => [d.id, d])); } }
     if (h === 'h') { if (!isHost) { isHost = true; me = null; S = null; } store.set('nadir:last', r); history.replaceState(null, '', '#' + r); }
     connect();
   }

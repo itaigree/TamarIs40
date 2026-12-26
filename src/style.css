@@ -57,6 +57,7 @@ summary{padding:13px 0;font-weight:700;cursor:pointer;min-height:44px}
 details .stack{padding:2px 0 20px}
 details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;padding:11px 12px}
 .err{color:#9c1c10;font-weight:700}
+#late:empty{margin-top:-16px}
 
 /* מקרא הניקוד */
 .key{list-style:none;border-top:1px solid var(--line)}
