@@ -51,10 +51,14 @@ h2,h3{font-size:23px;line-height:1.2}
 /* בדף הבית הטופס צריך להיכנס למסך הראשון: מהעץ רואים את הקצה התחתון, בלי הכף שיורדת אל הכותרת */
 .hero.home{aspect-ratio:auto;height:clamp(206px,31svh,300px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
 .hero.home .palm{inset:auto 0 calc(176px - .4*min(100vw,560px))}
+/* בדף הכניסה, כשאין משחק בקישור: ההודעה נכנסת מלמטה והעץ עולה, והשדה והכפתור נשארים במקום */
+.lift{display:flex;flex-direction:column;justify-content:flex-end;height:calc(1.12*min(100vw,560px))}.lift .hero{flex:none}
+[data-live=nogame]{text-wrap:balance}[data-live=nogame]:not(:empty){padding-top:22px}
 
 /* שדה ירוק מלא: השאלה, הכותרת */
 .band{background:var(--leaf);color:#fff;margin:0 calc(var(--gut)*-1);padding:calc(18px + env(safe-area-inset-top)) var(--gut) 28px;display:grid;gap:12px;box-shadow:0 0 0 100vmax var(--leaf);clip-path:inset(0 -100vmax)}
 .band .soft{color:#cfe0c9}
+.band h1{overflow-wrap:anywhere}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;color:#cfe0c9}
 .top .me{color:#fff;font-weight:700}
 .round{color:#eab63a;font-size:23px;line-height:1.1;margin-top:10px}
@@ -206,7 +210,7 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 .podium div{flex:1 1 130px;min-width:min-content;border-top:2.500px solid var(--ink);padding-top:10px}
 .podium ul{list-style:none;margin-block:4px}.podium li+li{margin-top:4px}
 .podium em{font-style:normal;color:var(--mute)}
-.podium strong{font-size:min(var(--f),calc((100vw - 2*var(--gut))/var(--w)/.62));line-height:1.1;overflow-wrap:break-word}
+.podium strong{font-size:min(var(--f),calc((min(100vw,560px) - 2*var(--gut))/var(--w)*.99));line-height:1.1;overflow-wrap:break-word}
 .podium .g1{flex:1 0 calc(100% + 2*var(--gut));background:var(--ripe);color:#fff;border:0;margin:0 calc(var(--gut)*-1);padding:20px var(--gut) 22px}
 .podium .me{margin-inline:-8px;padding:3px 8px;border-radius:6px}
 .podium .g1 em{color:#f0d3c4}.podium .g1 .me{background:none;padding-block:0}
@@ -215,6 +219,8 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 .conf svg{position:absolute;top:-50px;width:24px;height:38px;animation:fall cubic-bezier(.4,0,.9,.7) forwards}
 @keyframes fall{to{transform:translateY(115vh) rotate(var(--r))}}
 @media(prefers-reduced-motion:reduce){.pop .a,.mine .moved{animation:none}.conf{display:none}.time svg{transition:none}}
+/* בצבעים של המערכת הרקעים יורדים, אז מה שנבחר נצבע בצבע הבחירה שלה */
+@media(forced-colors:active){:is(.a,.chip,.host .chip):is(.on,.bd){forced-color-adjust:none;background:Highlight;color:HighlightText}:is(.a,.chip):is(.on,.bd) *{color:inherit}}
 </style>
 </head>
 <body>
@@ -3054,7 +3060,7 @@ function view() { // המפתח: שם המסך, ואחרי הנקודתיים מ
     const way = !was || was.phase === 'lobby' ? 'חזרה למשחק שפתחת' : was.phase === 'end' ? 'לתוצאות המשחק האחרון' : `חזרה למשחק (שאלה ${was.q + 1} מתוך ${was.qs.length})`;
     return ['home', `${hero('home')}<p class="lead">כולם עונים על אותה שאלה, כל אחד מהטלפון שלו. ככל שפחות אנשים כתבו את התשובה שלכם, כך היא שווה יותר.</p>
 ${g ? `<button class="alt" data-act="resume">${way}</button>` : ''}
-${location.hash.length > 1 ? '<p class="err" role="alert">הקישור לא שלם. בקשו מהמנחה לשלוח אותו שוב.</p>' : '<p class="soft">הוזמנת למשחק? פותחים את הקישור או סורקים את הקוד מהטלפון של המנחה.</p>'}
+${location.hash.length > 1 ? '<p class="err" role="alert">הקישור לא שלם. בקשו מהמנחה לשלוח אותו שוב.</p>' : g ? '' : '<p class="soft">הוזמנת למשחק? פותחים את הקישור או סורקים את הקוד מהטלפון של המנחה.</p>'}
 <form data-form="create"><label for="hn">השם שלך, המנחה<input type="text" id="hn" maxlength="16" autocomplete="off" value="${esc(store.get('nadir:host') || '')}" required></label>
 <label for="bn">השם של כלת יום ההולדת, כמו שיופיע בשאלות<input type="text" id="bn" maxlength="16" autocomplete="off" value="תמר" required></label>
 <details><summary>שינוי השאלות והזמן</summary>${editor(mine.all, mine.secs)}</details>
@@ -3064,7 +3070,7 @@ ${location.hash.length > 1 ? '<p class="err" role="alert">הקישור לא של
   if (S && me && !isHost && S.out.includes(me.id)) return ['out', `${hero('mini')}<p id="why">הוציאו אותך מהמשחק. אם זו טעות, ${S.gone?.[me.id] ? 'נכנסים שוב באותו שם והניקוד חוזר' : 'אפשר להיכנס שוב'}.</p><button data-act="rejoin">כניסה מחדש</button>`];
   if (!me) {
     if (isHost) return ['load', `${hero('mini')}<p id="why">טוען את המשחק מהטלפון הקודם…</p>`];
-    return [`join:${S && S.bday !== 'תמר' ? 1 : ''}`, `${hero()}<form data-form="join">${nameField('jn', 'איך קוראים לך?')}<button>נכנסים למשחק</button></form><div class="stack" data-live="lost"></div>
+    return [`join:${S && S.bday !== 'תמר' ? 1 : ''}`, `<div class="lift">${hero()}<p data-live="nogame" role="status"></p></div><form data-form="join">${nameField('jn', 'איך קוראים לך?')}<button>נכנסים למשחק</button></form><div class="stack" data-live="lost"></div>
 <p class="lead">כותבים תשובה שאף אחד אחר לא יחשוב עליה.</p>${KEY}`];
   }
   if (!S || (!isHost && !inGame())) return ['wait', `${band(`<h1>שלום ${esc(me.name)}</h1><p class="soft" data-live="wait" role="status"></p>`)}<div class="stack" data-live="lost"></div>`];
@@ -3099,6 +3105,10 @@ ${isHost ? `<div class="host"><div class="stack" data-live="tools"></div>${need 
 <details><summary>כל התשובות מהמשחק</summary><div class="stack">${S.qs.map((_, i) => `<h2>${esc(qText(i))}</h2><div class="ans">${answers(i, false, 'h3')}</div>`).join('')}</div></details>${isHost ? '<div data-live="ng"></div>' : ''}`];
 }
 
+// הרוחב של מילה בכותרת, ביחס לגודל האות
+const BOLD = "700 100px 'David Libre', David, serif", pen = document.createElement('canvas').getContext('2d');
+let inked = '';
+const wide = t => { pen.font = BOLD; return (pen.measureText(t).width / 100).toFixed(2); };
 const NOGAME = 'לא מצאנו משחק פעיל בקישור הזה.';
 const SHUT = 'המשחק הזה נסגר. הקישור למשחק החדש יגיע מהמנחה.', NOHOST = 'אין כרגע קשר עם הטלפון של המנחה';
 const BACK = 'חזרה לתשובות';
@@ -3109,9 +3119,13 @@ const people = ids => ids.length > 4 ? `־${ids.length} אנשים` : `: ${names
 const bdGuess = () => { const L = S.players.filter(p => norm(p.name) === norm(S.bday)); return L.length === 1 ? L[0] : null; };
 // התוצאה שלי בשאלה. aloud: כמו שהיא נאמרת, קודם המילה ואחריה הנקודות
 function mine(aloud) {
-  if (S.q === lastQ() && isBd(me.id)) return S.sec == null ? 'הפעם כולם ניסו לנחש אותך.' : !S.sec ? 'הפעם לא כתבת תשובה סודית.' : `<b>${groups(S, S.q).find(g => g.hit)?.ids.length || 0}</b> <span>ניחשו בדיוק מה שכתבת</span>`;
+  const sending = () => silent() ? `${NOHOST}, והתשובה שלך עוד לא הגיעה אליו.` : 'שולחים את התשובה שלך…';
+  if (S.q === lastQ() && isBd(me.id)) {
+    if (!S.sec) return S.sec == null ? 'הפעם כולם ניסו לנחש אותך.' : !secOf(me) ? 'הפעם לא כתבת תשובה סודית.' : acked() ? 'התשובה הסודית שלך הגיעה אחרי החשיפה.' : sending();
+    const n = groups(S, S.q).find(g => g.hit)?.ids.length || 0; return n === 1 ? 'אדם אחד ניחש בדיוק מה שכתבת.' : `<b>${n}</b> <span>ניחשו בדיוק מה שכתבת</span>`;
+  }
   const g = groups(S, S.q).find(g => g.ids.includes(me.id));
-  if (!g) return !me.ans[S.q] ? 'לא שלחת תשובה בשאלה הזו.' : acked() ? 'התשובה שלך הגיעה אחרי החשיפה, אז היא לא נספרה.' : silent() ? `${NOHOST}, והתשובה שלך עוד לא הגיעה אליו.` : 'שולחים את התשובה שלך…';
+  if (!g) return !me.ans[S.q] ? 'לא שלחת תשובה בשאלה הזו.' : acked() ? 'התשובה שלך הגיעה אחרי החשיפה, אז היא לא נספרה.' : sending();
   const n = g.ids.length, also = g.ts.length > 1 ? `תשובות דומות אוחדו: ${esc(g.ts.join(' / '))}` : '';
   const [word, why] = g.void ? ['התשובה נפסלה', ''] : g.hit ? [`בדיוק מה ש${esc(S.bday)} כתבה!`, ''] : n === 1 ? ['נדיר!', ' רק לך זה עלה לראש'] : n === 2 ? ['מצוי.', ` אותה תשובה כמו ${names(g.ids.filter(i => i !== me.id))}`] : ['שכיח.', ` עוד ${n - 1} חשבו כמוך`];
   return aloud === true ? `${word}${g.void ? '.' : ''} ${points(g.pts)}.${why && why + '.'} ${also}`.trim()
@@ -3123,7 +3137,8 @@ const LIVE = {
   shut: () => shut ? SHUT : '',
   quiet: () => !silent() ? '' : !acked() && given() ? `${NOHOST}. התשובה שלך שמורה כאן ותישלח לבד.` : over() ? `${NOHOST}. נמשיך כשהקשר יחזור.` : '',
   wait: () => S ? (silent() ? `${NOHOST}. כשהקשר יחזור, תיכנסו לבד.` : 'מכניסים אותך…') : lonely() ? `${NOGAME} אם המנחה יפתח אותו, תיכנסו לבד.` : 'מתחברים למשחק. אם זה לוקח יותר מחצי דקה, בקשו מהמנחה לפתוח את המשחק בטלפון שלו.',
-  lost: () => S || !sought ? '' : `${lonely() && !me ? `<p role="status">${NOGAME} אפשר לכתוב שם, וכשהמנחה יפתח אותו תיכנסו לבד.</p>` : ''}<button${me ? '' : ' class="line"'} data-act="retry">לנסות שוב</button><button class="line" data-act="home">לפתוח משחק חדש</button>`,
+  nogame: () => lonely() ? `${NOGAME} אפשר כבר לכתוב את השם שלכם, וכשהמשחק ייפתח תיכנסו לבד.` : '',
+  lost: () => S || !sought ? '' : `<button${me ? '' : ' class="line"'} data-act="retry">לנסות שוב</button><button class="line" data-act="home">לפתוח משחק חדש</button>`,
   hello: () => `${esc(me.name)}, נכנסת!`,
   rename: el => !naming ? '<button class="line" data-act="rename">שינוי השם</button>' : el._h?.startsWith('<form') ? el._h : `<form data-form="rename">${nameField('rn', 'השם שלך')}${pair('שמירה', 'unname')}</form>`, // השדה לא מצויר שוב בזמן ההקלדה
   hint: () => bdLocked() ? '' : S.bd ? `${esc(nameOf(S.bd))} מסומנת ככלת יום ההולדת.` : 'הקישו על השם של כלת יום ההולדת כדי לסמן אותה.',
@@ -3174,14 +3189,15 @@ const LIVE = {
     : typing() ? (arm && unsure() ? 'לגלות בלי תשובה?' : 'חשיפה') : S.q === lastQ() ? (S.sec == null ? `מה ${esc(S.bday)} כתבה?` : 'לתוצאות הסופיות') : S.qs[S.q + 1][0] !== S.qs[S.q][0] ? 'ללוח התוצאות' : 'לשאלה הבאה',
   rank: () => rank(S.phase === 'end' ? board(S).filter(r => !onPodium(r)) : board(S)),
   podium: () => { // כל מי שחולקים מקום עומדים יחד. מי שבלי נקודות נמצא ברשימה שמתחת
-    const B = board(S).filter(onPodium);
+    const B = board(S).filter(onPodium), names = B.map(r => r.name).join(' ');
+    if (inked !== names) { inked = names; document.fonts.load(BOLD, names).then(paint, () => {}); } // אחרי רענון הגופן עוד לא נטען, והרוחב יוצא אחר
     return !B.length ? '<p>הפעם אף אחד לא קיבל נקודות.</p>' : `<div class="podium">${['ראשון', 'שני', 'שלישי'].map((t, i) => {
       const L = B.filter(r => r.rank === i + 1); if (!L.length) return '';
-      const w = Math.max(...L.flatMap(r => r.name.split(/[\s-]/).map(x => x.length))), n = L.length; // w: האותיות במילה הארוכה, כדי שלא תישבר
-      return `<div class="g${i + 1}" style="--w:${w};--f:${i ? n > 1 ? 27 : 33 : n > 3 ? 30 : n > 1 || w > 8 ? 40 : 68}px"><em>מקום ${t}</em><ul>${L.map(r => `<li${mineRow(r)}><strong>${esc(r.name)}</strong>${iAm(r)}</li>`).join('')}</ul><span>${points(L[0].pts)}</span></div>`;
+      const W = L.flatMap(r => r.name.split(/[\s-]/)), n = L.length, w = Math.max(...W.map(wide)); // w: הרוחב של המילה הרחבה, כדי שלא תישבר
+      return `<div class="g${i + 1}" style="--w:${w};--f:${i ? n > 1 ? 27 : 33 : n > 3 ? 30 : n > 1 || W.some(x => x.length > 8) ? 40 : 68}px"><em>מקום ${t}</em><ul>${L.map(r => `<li${mineRow(r)}><strong>${esc(r.name)}</strong>${iAm(r)}</li>`).join('')}</ul><span>${points(L[0].pts)}</span></div>`;
     }).join('')}</div>`;
   },
-  rare: () => { const L = board(S), m = Math.max(0, ...L.map(r => r.rare)); return m ? `<div class="mine">${sprig(5)}<b>${m}</b><span>תשובות נדירות, הכי הרבה במשחק: ${names(L.filter(r => r.rare === m).map(r => r.id))}</span></div>` : ''; },
+  rare: () => { const L = board(S), m = Math.max(0, ...L.map(r => r.rare)); return m ? `<div class="mine">${sprig(5)}${m > 1 ? `<b>${m}</b><span>תשובות נדירות` : '<span>תשובה נדירה אחת'}, הכי הרבה במשחק: ${names(L.filter(r => r.rare === m).map(r => r.id))}</span></div>` : ''; },
 };
 
 /* נגיעה נחשבת רק אם מה שהיא עושה כבר היה על המסך 0.7 שנייה לפני הלחיצה. כך נגיעה כפולה לא מדלגת על

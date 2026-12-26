@@ -32,10 +32,14 @@ h2,h3{font-size:23px;line-height:1.2}
 /* בדף הבית הטופס צריך להיכנס למסך הראשון: מהעץ רואים את הקצה התחתון, בלי הכף שיורדת אל הכותרת */
 .hero.home{aspect-ratio:auto;height:clamp(206px,31svh,300px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
 .hero.home .palm{inset:auto 0 calc(176px - .4*min(100vw,560px))}
+/* בדף הכניסה, כשאין משחק בקישור: ההודעה נכנסת מלמטה והעץ עולה, והשדה והכפתור נשארים במקום */
+.lift{display:flex;flex-direction:column;justify-content:flex-end;height:calc(1.12*min(100vw,560px))}.lift .hero{flex:none}
+[data-live=nogame]{text-wrap:balance}[data-live=nogame]:not(:empty){padding-top:22px}
 
 /* שדה ירוק מלא: השאלה, הכותרת */
 .band{background:var(--leaf);color:#fff;margin:0 calc(var(--gut)*-1);padding:calc(18px + env(safe-area-inset-top)) var(--gut) 28px;display:grid;gap:12px;box-shadow:0 0 0 100vmax var(--leaf);clip-path:inset(0 -100vmax)}
 .band .soft{color:#cfe0c9}
+.band h1{overflow-wrap:anywhere}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;color:#cfe0c9}
 .top .me{color:#fff;font-weight:700}
 .round{color:#eab63a;font-size:23px;line-height:1.1;margin-top:10px}
@@ -187,7 +191,7 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 .podium div{flex:1 1 130px;min-width:min-content;border-top:2.500px solid var(--ink);padding-top:10px}
 .podium ul{list-style:none;margin-block:4px}.podium li+li{margin-top:4px}
 .podium em{font-style:normal;color:var(--mute)}
-.podium strong{font-size:min(var(--f),calc((100vw - 2*var(--gut))/var(--w)/.62));line-height:1.1;overflow-wrap:break-word}
+.podium strong{font-size:min(var(--f),calc((min(100vw,560px) - 2*var(--gut))/var(--w)*.99));line-height:1.1;overflow-wrap:break-word}
 .podium .g1{flex:1 0 calc(100% + 2*var(--gut));background:var(--ripe);color:#fff;border:0;margin:0 calc(var(--gut)*-1);padding:20px var(--gut) 22px}
 .podium .me{margin-inline:-8px;padding:3px 8px;border-radius:6px}
 .podium .g1 em{color:#f0d3c4}.podium .g1 .me{background:none;padding-block:0}
@@ -196,3 +200,5 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 .conf svg{position:absolute;top:-50px;width:24px;height:38px;animation:fall cubic-bezier(.4,0,.9,.7) forwards}
 @keyframes fall{to{transform:translateY(115vh) rotate(var(--r))}}
 @media(prefers-reduced-motion:reduce){.pop .a,.mine .moved{animation:none}.conf{display:none}.time svg{transition:none}}
+/* בצבעים של המערכת הרקעים יורדים, אז מה שנבחר נצבע בצבע הבחירה שלה */
+@media(forced-colors:active){:is(.a,.chip,.host .chip):is(.on,.bd){forced-color-adjust:none;background:Highlight;color:HighlightText}:is(.a,.chip):is(.on,.bd) *{color:inherit}}
