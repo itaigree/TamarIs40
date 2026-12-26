@@ -14,7 +14,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  await has(host,'מצטרפים'); const link=host.url(); 
  const P=[]; for(const n of['תמר','אמא','אבא','דני','רותי']){const p=await phone(n,link);await p.waitForSelector('#jn');if(n==='תמר'){await sleep(300);await shot(p,'02-join')}await p.fill('#jn',n);await p.click('button:has-text("נכנסים")');await has(p,n+', נכנסת');P.push(p)}
  const [noa,ima,aba,dani,ruti]=P;
- const nx=async()=>host.click('[data-act=next]');
+ const nx=async(h=host)=>{await sleep(750);await h.click('[data-act=next]')}; // המשחק מתעלם מנגיעה על כפתור שהתחלף לפני פחות מ-0.7 שנייה
  // שם כפול
  const dup=await phone('dup',link); await dup.waitForSelector('#jn'); await sleep(500); await dup.fill('#jn','דני'); await dup.click('button:has-text("נכנסים")'); await has(dup,'כבר יש במשחק'); await dup.context().close();
  // המנחה מסמן מי כלת יום ההולדת: קודם טעות, ואז תיקון
@@ -35,7 +35,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  await exp([[host,1],[ima,1],[aba,1],[noa,5],[dani,5],[ruti,0]]);
  // שאלה 2: זוג, איחוד ידני והפרדה
  await nx(); await has(ima,'חטיף'); await ans(host,'במבה'); await ans(ima,'במבה'); await ans(aba,'ביסלי'); await ans(noa,'ביסלי גריל'); await ans(dani,'אפרופו'); await ans(ruti,'צ׳יטוס');
- await nx(); await has(host,'אותו דבר?'); await shot(host,'10-suggest'); await exp([[host,4],[ima,4],[aba,6],[noa,10],[dani,10],[ruti,5]]);
+ await nx(); await has(host,'אותו דבר?'); await sleep(750); await shot(host,'10-suggest'); await exp([[host,4],[ima,4],[aba,6],[noa,10],[dani,10],[ruti,5]]);
  await host.click('[data-act=yes]'); await exp([[aba,4],[noa,8]]);
  await host.click('.a:has-text("ביסלי")'); await shot(host,'11-select'); await host.click('[data-act=split]'); await exp([[aba,6],[noa,10]]);
  await host.click('.a:has-text("אפרופו")'); await host.click('[data-act=bad]'); await exp([[dani,5]]);
@@ -51,10 +51,10 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  const host2=await phone('host2',link+'.h'); await has(host2,'שאלה 8'); await host.context().close();
  await ans(ima,'הצחוק'); await ans(aba,'צחוק שלה'); await ans(dani,'הצחוק שלה'); await ans(ruti,'עקשנות'); await ans(host2,'האיחורים');
  const before=await Promise.all([ima,aba,dani,ruti,noa].map(pts));
- await host2.click('[data-act=next]'); await has(dani,'התשובה הסודית'); await sleep(300); await shot(dani,'14-secret-wait');
- await host2.click('[data-act=next]'); await has(dani,'בדיוק מה ש'); await sleep(300); await shot(dani,'15-secret-hit'); await has(noa,'ניחשו'); await shot(noa,'16-noa-reveal'); await shot(host2,'17-host-reveal');
+ await nx(host2); await has(dani,'התשובה הסודית'); await sleep(300); await shot(dani,'14-secret-wait');
+ await nx(host2); await has(dani,'בדיוק מה ש'); await sleep(300); await shot(dani,'15-secret-hit'); await has(noa,'ניחשו'); await shot(noa,'16-noa-reveal'); await shot(host2,'17-host-reveal');
  console.log('before',before,'after',await Promise.all([ima,aba,dani,ruti,noa].map(pts)));
- await host2.click('[data-act=next]'); await has(ruti,'אלופי'); await sleep(900); await ruti.screenshot({path:'shots/18-end.png'});
+ await nx(host2); await has(ruti,'אלופי'); await sleep(900); await ruti.screenshot({path:'shots/18-end.png'});
  const all=await Promise.all([ima,noa,dani,host2].map(p=>p.locator('.podium').innerText())); assert(all.every(x=>x===all[0]));
  for(const p of [...P,host2]) { const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); assert(o<=0,p.n+' overflow '+o); }
  // משחק נוסף עם אותם אנשים: הכול מתאפס, הסימון נשאר, ושאלה שהשתנתה מגיעה לכולם
@@ -62,9 +62,9 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  for(const p of P) await has(p,'נכנסת'); assert.equal(await host2.locator('.conf').count(),0); await has(noa,'שאלה סודית'); assert.equal(await noa.inputValue('#sec'),''); await has(host2,'ועוד לא ענתה');
  await host2.click('summary:has-text("שינוי השאלות")'); await host2.fill('#q0','משהו שיש במקרר'); await host2.click('button:has-text("שמירת השאלות")'); await has(host2,'השאלות נשמרו'); await shot(host2,'20-lobby2');
  await noa.fill('#sec','חדש'); await noa.click('button:has-text("בסוד")'); await has(host2,'כבר כתבה');
- await host2.click('[data-act=next]'); await has(ima,'משהו שיש במקרר'); await exp([[ima,0],[noa,0]]);
+ await nx(host2); await has(ima,'משהו שיש במקרר'); await exp([[ima,0],[noa,0]]);
  await ans(host2,'חלב'); for(const [p,t] of [[ima,'חלב'],[aba,'ביצים'],[noa,'טחינה'],[dani,'חומוס'],[ruti,'לימון']]) await ans(p,t);
- await shot(host2,'21-ask-host'); await host2.click('[data-act=next]'); await exp([[ima,3],[host2,3],[aba,5],[noa,5]]);
+ await shot(host2,'21-ask-host'); await nx(host2); await exp([[ima,3],[host2,3],[aba,5],[noa,5]]);
  // קישור חדש לגמרי: חוזרים לפתיחה, והשאלות ששונו נשמרו
  await host2.click('[data-act=ng]'); await host2.click('[data-act=new]'); await host2.waitForSelector('#hn'); assert.equal(await host2.inputValue('#q0'),'משהו שיש במקרר');
  console.log(all[0].replace(/\n/g,' ')); console.log('errors',errs); await b.close(); srv.kill(); process.exit(errs.length?1:0);

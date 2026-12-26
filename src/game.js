@@ -179,15 +179,15 @@ function showSecret(t) {
   S.match = t ? (S.A[S.q].find(r => norm(r[1]) === n)?.[2] ?? null) : null;
   sel.clear(); push();
 }
+const waiting = () => S.players.filter(p => !S.done.includes(p.id));
+const unsure = () => S.phase === 'lobby' ? !S.bd : S.phase === 'ask' && waiting().length > 0; // לפני זה שואלים שוב
+let armT = 0;
+function setArm(v) { clearTimeout(armT); arm = v; if (v) { armT = setTimeout(() => { arm = false; paint(); }, 5000); paint(); } }
 function next() {
-  if (S.phase === 'lobby') {
-    if (!S.bd && !arm) { arm = true; paint(); setTimeout(() => { arm = false; paint(); }, 5000); return; }
-    arm = false; return ask(0);
-  }
-  if (S.phase === 'ask') {
-    if (S.done.length < S.players.length && !arm) { arm = true; paint(); setTimeout(() => { arm = false; paint(); }, 5000); return; }
-    arm = false; return reveal();
-  }
+  if (unsure() && !arm) return setArm(true);
+  setArm(false);
+  if (S.phase === 'lobby') return ask(0);
+  if (S.phase === 'ask') return reveal();
   if (S.phase === 'show') {
     if (S.q === lastQ()) {
       if (S.sec == null) return showSecret(secret());
@@ -197,9 +197,16 @@ function next() {
   }
   ask(S.q + 1);
 }
+// חזרה לתשובות של השאלה הקודמת, כל עוד אף אחד לא ענה על הבאה. האיחודים והפסילות שמורים ב-S
+const canBack = () => S.phase === 'board' || S.phase === 'ask' && S.q > 0 && !S.players.some(p => docs.get(p.id)?.ans[S.q]);
+function back() {
+  if (!canBack()) return;
+  if (S.phase === 'ask') S.q--;
+  S.phase = 'show'; setArm(false); sel.clear(); sync(); push();
+}
 function again() { // משחק נוסף באותו קישור, עם אותם אנשים
   Object.assign(S, { g: (S.g || 0) + 1, phase: 'lobby', q: -1, at: 0, shown: 0, done: [], A: [], bad: {}, sec: null, match: null });
-  docs.forEach(fit); fit(me); sel.clear(); nope.clear(); arm = newAsk = edit = false; sendMe(true);
+  docs.forEach(fit); fit(me); sel.clear(); nope.clear(); setArm(false); newAsk = edit = false; sendMe(true);
 }
 function merge(keys) {
   const G = groups(S, S.q).filter(g => keys.includes(g.k)).sort((a, b) => b.ids.length - a.ids.length);
@@ -240,6 +247,7 @@ const handlers = {
     if (Math.abs(gap) > 2000) { o.at += gap; o.shown += gap; } // השעון בטלפון של המנחה לא מכוון כמו כאן
     if (S && o.v <= S.v) { if (live && !isHost && o.v === S.v) S.at = o.at; return; }
     if (isHost) { // רק אחרי מעבר לטלפון אחר
+      if (S && S.phase + S.q !== o.phase + o.q) setArm(false);
       S = o; o.players.forEach((p, i) => docs.has(p.id) || docs.set(p.id, { id: p.id, name: p.name, j: i, t: 0, g: o.g, ans: {} }));
       docs.forEach(fit); me ||= clone(docs.get(o.host.id)); fit(me);
       sync(); settle(); save(); return paint();
@@ -350,7 +358,7 @@ ${isBd(me.id) ? secretCard() : ''}
     const body = sec ? secretCard() : open
       ? `<form data-form="answer"><label for="ans" class="soft">התשובה שלך<input type="text" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" value="${esc(draft(q) || a || '')}"></label><button>שליחה</button><p class="err" id="late" role="status"></p></form>`
       : `<div class="sent"><span data-live="ok"></span><b>${esc(a)}</b></div><button class="line" data-act="edit">שינוי התשובה</button>`;
-    return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p>`)}${q === lastQ() ? '<div data-live="guess"></div>' : ''}${S.secs ? `<div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<p class="soft" data-live="count"></p>${manage}${hostBar('', '<p class="soft" data-live="miss"></p>')}`];
+    return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p>`)}${q === lastQ() ? '<div data-live="guess"></div>' : ''}${S.secs ? `<div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<p class="soft" data-live="count"></p>${manage}${hostBar('', '<div data-live="miss"></div>')}`];
   }
   if (S.phase === 'show') {
     const q = S.q, last = q === lastQ(), need = isHost && last && S.sec == null && !secret();
@@ -358,12 +366,13 @@ ${isBd(me.id) ? secretCard() : ''}
 <div class="ans pop" data-live="ans"></div>${manage}
 ${isHost ? `<div class="host"><div class="stack" data-live="tools"></div>${need ? `<form data-form="typed"><label for="ts">${esc(S.bday)} עוד לא כתבה תשובה סודית. אפשר להקליד בשמה:<input type="text" id="ts" maxlength="40" autocomplete="off"></label><button>חשיפה</button></form>` : '<button data-act="next" data-live="next"></button>'}</div>` : ''}`];
   }
-  if (S.phase === 'board') return ['board' + S.q, `${band(`${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h2>לוח התוצאות</h2>`)}<div data-live="rank"></div>${manage}${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`)}`];
+  if (S.phase === 'board') return ['board' + S.q, `${band(`${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h2>לוח התוצאות</h2>`)}<div data-live="rank"></div>${manage}${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`, `<button class="line" data-act="back">${BACK}</button>`)}`];
 
   return ['end', `<header class="hero end">${palm}<div class="logo"><h2>אלופי הנדירות</h2></div></header><div data-live="podium"></div><div data-live="rank"></div><div data-live="rare"></div>
 <details><summary>כל התשובות מהמשחק</summary><div class="stack">${S.qs.map((_, i) => `<h3>${esc(qText(i))}</h3><div class="ans">${answers(i)}</div>`).join('')}</div></details>${isHost ? '<div data-live="ng"></div>' : ''}`];
 }
 
+const BACK = 'חזרה לתשובות';
 const LIVE = {
   pts: () => `${myPts()} נק׳`,
   chips, err: () => err ? `<p class="err">${esc(err)}</p>${formClash ? `<button type="button" class="line" data-act="takeover" style="margin-top:10px;width:100%">זה אני, להמשיך מאיפה שהייתי</button>` : ''}` : '',
@@ -375,7 +384,10 @@ const LIVE = {
   ok: () => acked() ? 'התשובה התקבלה' : 'שולחים…',
   secok: () => secOf(me) ? (acked() ? 'התשובה הסודית נשמרה.' : 'שולחים…') : '',
   secstat: () => !S.bd ? 'עוד לא סימנת מי כלת יום ההולדת.' : secret() ? `${esc(nameOf(S.bd))} כבר כתבה את התשובה הסודית.` : `${esc(nameOf(S.bd))} קיבלה את השאלה הסודית ועוד לא ענתה.`,
-  miss: () => { const m = S.players.filter(p => !S.done.includes(p.id)).map(p => p.id); return m.length ? 'מחכים ל: ' + names(m) : 'כולם ענו.'; },
+  miss: () => {
+    if (canBack()) return `<div class="tip"><span class="soft">מחכים ל${S.done.length ? 'שאר' : 'כולם'}.</span><button class="line" data-act="back">${BACK}</button></div>`;
+    const m = waiting().map(p => p.id); return `<p class="soft">${m.length ? 'מחכים ל: ' + names(m) : 'כולם ענו.'}</p>`;
+  },
   mine: () => {
     if (S.q === lastQ() && isBd(me.id)) return S.sec == null ? 'הפעם כולם ניסו לנחש אותך.' : `<b>${groups(S, S.q).find(g => g.hit)?.ids.length || 0}</b> ניחשו בדיוק מה שכתבת`;
     const g = groups(S, S.q).find(g => g.ids.includes(me.id));
@@ -395,13 +407,34 @@ const LIVE = {
     }
     return G.length ? '<p class="soft">הקישו על תשובות כדי לאחד אותן או לפסול.</p>' : '';
   },
-  next: () => S.phase === 'lobby' ? (arm && !S.bd ? 'להתחיל בלי לסמן?' : 'מתחילים') : S.phase === 'board' ? `לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`
-    : S.phase === 'ask' ? (S.done.length >= S.players.length ? 'כולם ענו, חושפים' : arm ? `עוד ${S.players.length - S.done.length} לא ענו. לחשוף בכל זאת?` : 'חשיפת התשובות')
+  next: () => S.phase === 'lobby' ? (arm && unsure() ? 'להתחיל בלי לסמן?' : 'מתחילים') : S.phase === 'board' ? `לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`
+    : S.phase === 'ask' ? (!unsure() ? 'כולם ענו, חושפים' : !arm ? 'חשיפת התשובות' : `${waiting().length > 1 ? `עוד ${waiting().length} לא ענו` : `${esc(waiting()[0].name)} עוד בלי תשובה`}. לחשוף בכל זאת?`)
     : S.q === lastQ() ? (S.sec == null ? `מה ${esc(S.bday)} כתבה?` : 'לתוצאות הסופיות') : S.qs[S.q + 1][0] !== S.qs[S.q][0] ? 'ללוח התוצאות' : 'לשאלה הבאה',
   rank: () => rank(S.phase === 'end' ? board(S).slice(3) : board(S)),
   podium: () => `<div class="podium">${board(S).slice(0, 3).map((r, i) => `<div class="g${i + 1}"><em>מקום ${['', 'ראשון', 'שני', 'שלישי'][r.rank]}</em><strong>${esc(r.name)}</strong><span>${r.pts} נקודות</span></div>`).join('')}</div>`,
   rare: () => { const L = board(S), m = Math.max(0, ...L.map(r => r.rare)); return m ? `<div class="mine">${sprig(5)}<b>${m}</b><span>תשובות נדירות, הכי הרבה במשפחה: ${names(L.filter(r => r.rare === m).map(r => r.id))}</span></div>` : ''; },
 };
+
+/* נגיעה נחשבת רק אם מה שהיא עושה כבר היה על המסך 0.7 שנייה לפני הלחיצה. כך נגיעה כפולה לא מדלגת על
+   מסך, לא מאשרת שאלה שלא נקראה, ולא פוגעת בתשובה אחרת כי הרשימה זזה */
+const seen = {}, GUARD = { next: 'bar', back: 'bar', pick: 'list', merge: 'list', split: 'list', yes: 'list', no: 'list', bad: 'list', match: 'list' };
+let press = 0, pressT = 0;
+const saw = (k, v, sure) => { // כשהשאלה "בכל זאת?" יורדת מהמסך לא סופרים מחדש: הנגיעה הבאה בטוחה
+  const e = seen[k] ||= {};
+  if (e.v !== v || sure && !e.sure) e.t = performance.now();
+  e.v = v; e.sure = sure;
+};
+const ready = k => !seen[k] || (press || performance.now()) - seen[k].t >= 700;
+const down = e => { if (!e.repeat) { clearTimeout(pressT); press = performance.now(); } };
+const up = () => { clearTimeout(pressT); pressT = setTimeout(() => press = 0, 400); };
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, down, true);
+for (const t of ['pointerup', 'pointercancel', 'keyup']) addEventListener(t, up, true);
+function markSeen() {
+  const sure = arm && unsure();
+  app.querySelector('[data-act=next]')?.classList.toggle('sure', sure);
+  saw('bar', [S.g, S.phase, S.q, S.sec == null, !!app.querySelector('#ts')].join(), sure);
+  saw('list', [S.phase, S.q, S.A[S.q]?.length].join());
+}
 
 let curKey = '';
 function paint() {
@@ -415,6 +448,7 @@ function paint() {
     const h = LIVE[el.dataset.live]();
     if (el._h !== h) { if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h; }
   }
+  if (isHost && S) markSeen();
   tick();
 }
 const over = () => S?.phase === 'ask' && S.secs > 0 && Date.now() - (startQ === 'ask' + S.q ? startAt : S.at) >= S.secs * 1000;
@@ -444,7 +478,7 @@ async function copy(btn, text) {
 
 /* ---------- פעולות ---------- */
 const ACT = {
-  next, edit() { edit = true; paint(); },
+  next, back, edit() { edit = true; paint(); },
   resume() { location.hash = store.get('nadir:last'); },
   copy: b => copy(b, link()), copyhost: b => copy(b, link() + '.h'),
   crown(b) { S.bd = isBd(b.dataset.id) ? null : b.dataset.id; sync(); push(); },
@@ -479,9 +513,9 @@ const FORM = {
   answer() { const a = val('ans'); if (!a) return; me.ans[S.q] = a; if (dr.g === S.g) delete dr.ans[S.q]; edit = false; document.activeElement?.blur(); sendMe(true); paint(); },
   secret() { const a = val('sec'); if (!a) return; me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; document.activeElement?.blur(); sendMe(true); paint(); },
   qs(f) { const Q = readQs(); if (!Q) return; Object.assign(S, Q); push(); const b = f.querySelector('button'); b.textContent = 'השאלות נשמרו'; setTimeout(() => b.textContent = 'שמירת השאלות', 1800); },
-  typed() { showSecret(val('ts')); },
+  typed() { if (ready('bar')) showSecret(val('ts')); },
 };
-app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act](b); wake(); });
+app.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && ready(GUARD[b.dataset.act])) ACT[b.dataset.act](b); wake(); });
 app.addEventListener('input', e => { // הטיוטה נשמרת בטלפון, כך שגם רענון לא מוחק אותה
   if (e.target.id === 'ans') fit(dr).ans[S.q] = val('ans');
   else if (e.target.id === 'sec') fit(dr).sec = { q: S.qs[lastQ()][1], a: val('sec') };
