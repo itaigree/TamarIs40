@@ -84,7 +84,10 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 
 /* התשובה הסודית: תמר בשל */
 .ripe{background:var(--ripe);color:#fff;margin:0 calc(var(--gut)*-1);padding:24px var(--gut) 26px;display:grid;gap:14px}
-.band+.ripe{margin-top:-22px}
+.band+.ripe,.band+[data-live=guess]{margin-top:-22px}
+[data-live=guess]:empty{display:none}
+.guess{grid-template-columns:auto minmax(0,1fr);align-items:center;padding-block:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+.guess .sprig{height:52px;width:44px}
 .ripe .soft{color:#f0d3c4}
 .ripe button{background:#fff;color:var(--ripe)}
 .ripe input[type=text]{background:#fff;border-color:#e0a93c}

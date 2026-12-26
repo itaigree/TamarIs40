@@ -295,7 +295,7 @@ const LEVEL = { 0: 'נפסלה', 1: 'שכיח', 3: 'מצוי', 5: 'נדיר' };
 const level = p => p === 10 ? 'כמו ' + esc(S.bday) : LEVEL[p];
 // "תמר מצוי" הוא השם הבוטני של עץ התמר. כאן היא נדירה.
 const hero = mini => `<header class="hero${mini ? ' mini' : ''}">${palm}<div class="logo">${!S || S.bday === 'תמר' ? '<p class="latin">תמר <s>מצוי</s></p>' : ''}<h1>נדיר</h1><p class="sub">משחק ליום הולדת 40</p></div></header>`;
-const KEY = `<ul class="key">${[[5, 'רק אדם אחד כתב'], [3, 'שניים כתבו'], [1, 'שלושה ומעלה כתבו']].map(([n, t]) => `<li>${sprig(n)}<span><strong>${LEVEL[n]}</strong>${t}</span><b>${n}</b></li>`).join('')}</ul>`;
+const KEY = `<ul class="key">${[[5, 'רק אדם אחד כתב'], [3, 'שניים כתבו'], [1, 'שלושה ומעלה כתבו'], [10, 'בשאלה האחרונה: בדיוק מה שהיא כתבה']].map(([n, t]) => `<li>${sprig(n)}<span><strong>${LEVEL[n] || 'כמו כלת יום ההולדת'}</strong>${t}</span><b>${n}</b></li>`).join('')}</ul>`;
 const secretCard = () => `<form class="ripe" data-form="secret"><h3>שאלה סודית, רק בשבילך</h3><p class="soft">בשאלה האחרונה כולם יקבלו: „${esc(qText(lastQ()))}”. מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>
 <label for="sec">התשובה שלך<input type="text" id="sec" maxlength="40" autocomplete="off" value="${esc(secOf(me) || secOf(dr))}"></label><button>${secOf(me) ? 'עדכון התשובה' : 'שמירה בסוד'}</button><p class="soft" data-live="secok"></p></form>`;
 
@@ -350,7 +350,7 @@ ${isBd(me.id) ? secretCard() : ''}
     const body = sec ? secretCard() : open
       ? `<form data-form="answer"><label for="ans" class="soft">התשובה שלך<input type="text" id="ans" maxlength="40" autocomplete="off" enterkeyhint="send" value="${esc(draft(q) || a || '')}"></label><button>שליחה</button><p class="err" id="late" role="status"></p></form>`
       : `<div class="sent"><span data-live="ok"></span><b>${esc(a)}</b></div><button class="line" data-act="edit">שינוי התשובה</button>`;
-    return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p>`)}${S.secs ? `<div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<p class="soft" data-live="count"></p>${manage}${hostBar('', '<p class="soft" data-live="miss"></p>')}`];
+    return [`ask${q}${sec ? 's' : open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p>`)}${q === lastQ() ? '<div data-live="guess"></div>' : ''}${S.secs ? `<div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<p class="soft" data-live="count"></p>${manage}${hostBar('', '<p class="soft" data-live="miss"></p>')}`];
   }
   if (S.phase === 'show') {
     const q = S.q, last = q === lastQ(), need = isHost && last && S.sec == null && !secret();
@@ -371,6 +371,7 @@ const LIVE = {
   hint: () => bdLocked() ? '' : S.bd ? `${esc(nameOf(S.bd))} מסומנת ככלת יום ההולדת.` : 'הקישו על השם של כלת יום ההולדת כדי לסמן אותה.',
   ng: () => newAsk ? `<div class="stack ask"><h3>להתחיל משחק חדש?</h3>${S.phase === 'lobby' ? '' : '<p class="soft">התשובות והניקוד של המשחק הזה יימחקו.</p><button data-act="again">עם אותם משתתפים, באותו קישור</button>'}<button class="line" data-act="new">מההתחלה, עם קישור חדש</button><button class="line" data-act="ng">ביטול</button></div>` : '<button class="line" data-act="ng">משחק חדש</button>',
   count: () => S.phase === 'ask' ? `ענו ${S.done.length} מתוך ${S.players.length}` : S.players.length === 1 ? 'משתתף אחד בפנים' : `${S.players.length} משתתפים בפנים`,
+  guess: () => S.bd && !isBd(me.id) ? `<div class="ripe guess">${sprig(10)}<p>הפעם מנחשים: מי שיכתוב בדיוק מה ש${esc(S.bday)} כתבה יקבל 10 נקודות.</p></div>` : '',
   ok: () => acked() ? 'התשובה התקבלה' : 'שולחים…',
   secok: () => secOf(me) ? (acked() ? 'התשובה הסודית נשמרה.' : 'שולחים…') : '',
   secstat: () => !S.bd ? 'עוד לא סימנת מי כלת יום ההולדת.' : secret() ? `${esc(nameOf(S.bd))} כבר כתבה את התשובה הסודית.` : `${esc(nameOf(S.bd))} קיבלה את השאלה הסודית ועוד לא ענתה.`,

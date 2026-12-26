@@ -52,6 +52,17 @@ const T = {
     await reveal(h); await has(h, 'מה תמר כתבה?'); await next(h); await pts(a, 18); await has(t, 'הצחוק שלה');
     await sleep(4200); await i.goto(U + '#' + h.id); await has(i, 'אחרי החשיפה');
   },
+  async 'בשאלה האחרונה מנחשים'() {
+    const h = await open(), P = await Promise.all(['תמר', 'אמא', 'אבא'].map(n => join(h, n))), [t, i, a] = P, says = 'בדיוק מה שתמר כתבה יקבל 10 נקודות';
+    await next(h); await next(h);
+    for (const q of ['בכל בית', 'חטיף']) { await has(i, q); assert(!(await i.innerText('#app')).includes('מנחשים')); await reveal(h); await next(h); if (q === 'חטיף') await next(h); }
+    await has(i, 'מאפיין'); assert(!(await i.innerText('#app')).includes('מנחשים'));                       // אף אחת לא מסומנת: אין מה להבטיח
+    await i.locator('#ans').pressSequentially('הצ'); await h.click('summary:has-text("המשתתפים")'); await mark(h, 'תמר');
+    for (const p of [h, i, a]) await has(p, says); await has(t, 'שאלה סודית'); assert(!(await t.innerText('#app')).includes('מנחשים'));
+    assert.equal(await i.evaluate(() => document.activeElement.id + document.activeElement.value), 'ansהצ');   // הפס מופיע בלי לקטוע הקלדה
+    await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await ans(i, 'הצחוק'); await ans(a, 'צחוק!'); await ans(h, 'עקשנות');
+    await next(h); await next(h); await pts(i, 10); await pts(a, 10); await pts(h, 5); await pts(t, 0);      // גם כששניים ניחשו, כל אחד מקבל 10
+  },
 };
 (async () => {
   const srv = spawn('node', [__dirname + '/broker.mjs'], { stdio: 'inherit' }); await sleep(1200);
