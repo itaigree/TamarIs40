@@ -28,7 +28,7 @@ const T = {
     for (const q of ['בכל בית', 'חטיף']) { await has(i, q); assert(!(await i.innerText('#app')).includes('מנחשים')); await reveal(h); await next(h); if (q === 'חטיף') await next(h); }
     for (const p of [h, ...P]) await has(p, says);                                                           // גם כשאף אחת לא מסומנת: המנחה יקליד בשמה, וזה שווה 10
     await i.locator('#ans').pressSequentially('הצ'); await h.click('summary:has-text("המשתתפים")'); await mark(h, 'תמר');
-    await has(t, 'שאלה סודית'); assert(!(await t.innerText('#app')).includes('מנחשים')); for (const p of [h, i, a]) await has(p, says);
+    await has(t, 'עכשיו כולם מנסים לנחש מה תהיה התשובה שלך'); assert(!(await t.innerText('#app')).includes('מנחשים')); for (const p of [h, i, a]) await has(p, says);
     assert.equal(await i.evaluate(() => document.activeElement.id + document.activeElement.value), 'ansהצ');   // הסימון לא קוטע הקלדה
     await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await ans(i, 'הצחוק'); await ans(a, 'צחוק!'); await ans(h, 'עקשנות');
     await next(h); await next(h); await pts(i, 10); await pts(a, 10); await pts(h, 5); await pts(t, 0);      // גם כששניים ניחשו, כל אחד מקבל 10
@@ -97,7 +97,7 @@ const T = {
     const other = async n => { const p = await phone(n + '2', h.id); await p.waitForSelector('#jn'); await sleep(400); await p.fill('#jn', n); await p.click('button:has-text("נכנסים")'); await p.click('[data-act=takeover]'); return p; };
     await ans(i, 'ביסלי'); const [i2, t2] = await Promise.all([other('אמא'), other('תמר')]); await has(i2, 'ביסלי'); await pts(i2, 3); assert.equal(await live(h, 'count'), 'ענו 2 מתוך 4');
     await i2.click('[data-act=edit]'); await ans(i2, 'קליק'); await has(i, 'קליק'); await has(i, 'התשובה התקבלה'); await ans(t2, 'אפרופו'); await ans(h, 'דובונים');
-    await next(h); await pts(i, 8); await next(h); await next(h); await has(t2, 'שאלה סודית'); assert.equal(await t2.inputValue('#sec'), 'הצחוק'); await ans(c, 'הצחוק');
+    await next(h); await pts(i, 8); await next(h); await next(h); await has(t2, 'התשובה הסודית נשמרה'); assert.equal(await live(t2, 'said'), 'הצחוק'); await ans(c, 'הצחוק');
     await reveal(h); await next(h); await pts(c, 20);
   },
   async 'ענה, הוצא, וחזר אחרי החשיפה'() {
@@ -105,7 +105,7 @@ const T = {
     const out = async p => { if (!await h.locator('.manage details[open]').count()) await h.click('summary:has-text("המשתתפים")'); await tap(h, `[aria-label="הוצאת ${p.n} מהמשחק"]`); await tap(h, '[data-act=kick]'); await has(p, 'הוציאו אותך'); };
     const re = async p => { await p.click('[data-act=rejoin]'); await p.click('button:has-text("נכנסים")'); };
     await mark(h, 'תמר'); await next(h); await has(i, 'בכל בית'); await ans(c, 'שטיח'); await ans(i, 'השטיח'); await ans(h, 'מזגן'); await out(c);
-    await reveal(h); await pts(i, 5); assert(!(await live(h, 'ans')).includes('Christopher')); await sleep(4300); await re(c); await pts(c, 3); await pts(i, 3); assert((await live(c, 'mine')).includes('מצוי. גם אמא'));
+    await reveal(h); await pts(i, 5); assert(!(await live(h, 'ans')).includes('Christopher')); await sleep(4300); await re(c); await pts(c, 3); await pts(i, 3); assert((await live(c, 'mine')).includes('מצוי. אותה תשובה כמו אמא'));
     // שאלה אחת אחר כך, וגם ניחוש נכון שחוזר אחרי שהתשובה הסודית כבר על המסך. מי שלא ענה לפני שהוצא לא מקבל כלום
     await next(h); await has(c, 'חטיף'); await ans(c, 'במבה'); await out(c); await out(i); await reveal(h); await next(h); await has(h, 'לוח התוצאות'); await next(h); await has(h, 'מאפיין'); await re(c); await re(i); await pts(c, 8); await pts(i, 3);
     await has(c, 'ענו 0 מתוך 4'); await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await ans(c, 'צחוק'); await ans(i, 'עקשנות'); await out(c);

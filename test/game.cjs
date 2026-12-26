@@ -47,7 +47,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  await nx();
  for(let q=3;q<7;q++){ await has(ima,`שאלה ${q+1} מתוך`); if(q===5){await has(host,'גיל 20')} let i=0; for(const p of[host,...P]) await ans(p,['שקט','שינה','ספה','קפה','שקט','גב'][i++]+(q===4?' '+i*7:'')); await nx(); await has(ima,'נדיר!'); if(q===5){await nx();await has(ima,'לוח התוצאות')} await nx(); }
  // שאלה אחרונה + מעבר מנחה לטלפון אחר
- await has(ima,'שאלה 8'); await has(noa,'שאלה סודית'); await shot(noa,'13-noa-last');
+ await has(ima,'שאלה 8'); await has(noa,'התשובה הסודית נשמרה'); await has(noa,'הצחוק שלה'); await shot(noa,'13-noa-last');
  const host2=await phone('host2',link+'.h'); await has(host2,'שאלה 8'); await host.context().close();
  await ans(ima,'הצחוק'); await ans(aba,'צחוק שלה'); await ans(dani,'הצחוק שלה'); await ans(ruti,'עקשנות'); await ans(host2,'האיחורים');
  const before=await Promise.all([ima,aba,dani,ruti,noa].map(pts));
@@ -55,7 +55,7 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  await nx(host2); await has(dani,'בדיוק מה ש'); await sleep(300); await shot(dani,'15-secret-hit'); await has(noa,'ניחשו'); await shot(noa,'16-noa-reveal'); await shot(host2,'17-host-reveal');
  console.log('before',before,'after',await Promise.all([ima,aba,dani,ruti,noa].map(pts)));
  await nx(host2); await has(ruti,'אלופי'); await sleep(900); await ruti.screenshot({path:'shots/18-end.png'});
- const all=await Promise.all([ima,noa,dani,host2].map(p=>p.locator('.podium').innerText())); assert(all.every(x=>x===all[0]));
+ const all=await Promise.all([ima,noa,dani,host2].map(p=>p.locator('.podium').innerText().then(t=>t.replace(/\s*זה אני/,'')))); assert(all.every(x=>x===all[0]));
  for(const p of [...P,host2]) { const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); assert(o<=0,p.n+' overflow '+o); }
  // משחק נוסף עם אותם אנשים: הכול מתאפס, הסימון נשאר, ושאלה שהשתנתה מגיעה לכולם
  await host2.click('[data-act=ng]'); await sleep(150); await shot(host2,'19-newgame'); await host2.click('[data-act=again]');

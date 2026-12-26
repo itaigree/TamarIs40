@@ -28,7 +28,7 @@ async function open(secs, o) { // מנחה. secs: שעון קצר מאלה שב�
   await h.click('form button:has-text("פתיחת משחק")'); await has(h, 'מצטרפים'); h.id = h.url().split('#')[1]; return h;
 }
 async function join(h, n, o) { const p = await phone(n, h.id, o); await p.waitForSelector('#jn'); await sleep(400); await p.fill('#jn', n); await p.click('button:has-text("נכנסים")'); await has(p, 'נכנסת'); return p; }
-const ans = async (p, t) => { await p.fill('#ans', t); await p.click('button:has-text("שליחה")'); await has(p, 'התקבלה'); };
+const ans = async (p, t) => { await p.fill('#ans', t); await p.click('button:text-matches("^(שליחה|עדכון התשובה)$")'); await has(p, 'התקבלה'); };
 const tap = async (h, sel) => { await sleep(750); await h.click(sel); };                        // נגיעה אחת, אחרי שקוראים את הכפתור
 const next = h => tap(h, '[data-act=next]');
 const reveal = async h => { await next(h); if ((await live(h, 'next').catch(() => '')).includes('בכל זאת')) await next(h); };

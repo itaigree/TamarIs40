@@ -1,5 +1,5 @@
-// המסכים של המנחה: עורך השאלות, משחק נוסף, הסימון, ההזמנה, התשובה הסודית. כל קטע הוא חדר נפרד, וכולם רצים במקביל
-const assert = require('assert'), { sleep, phone, has, live, pts, open, join, ans, tap, next, reveal, mark, seed, run } = require('./lib.cjs');
+// המסכים של המנחה, ואחריהם של האורחים: עורך השאלות, הסימון, ההזמנה, השם, התשובה ועדכונה, הפודיום. כל קטע הוא חדר נפרד, וכולם רצים במקביל
+const assert = require('assert'), { sleep, U, phone, has, live, pts, open, join, ans, tap, next, reveal, mark, seed, run } = require('./lib.cjs');
 const eq = assert.strictEqual, foc = p => p.evaluate(() => { const f = document.activeElement; return f.id || f.dataset.act || f.tagName; });
 const saved = (p, k = 'nadir:qs') => p.evaluate(k => JSON.parse(localStorage[k]), k), texts = async p => (await saved(p)).all.map(q => q[1]);
 const vals = p => p.evaluate(() => [...document.querySelectorAll('.qn textarea')].map(f => f.value));
@@ -7,6 +7,9 @@ const note = (p, t) => p.waitForFunction(t => document.querySelector('.saved').i
 const opened = p => p.evaluate(() => document.getElementById('qs').closest('details').open), wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 const says = h => live(h, 'next'), NONE = 'צריך לפחות שאלה אחת', RESTORE = 'להחזיר את השאלות המקוריות', UNDO = 'ביטול, להחזיר את השאלות שלי';
 const twice = async (p, a, b = a) => { await sleep(750); await p.evaluate(([a, b]) => { document.querySelector(a).click(); document.querySelector(b).click(); }, [a, b]); await sleep(150); }; // נגיעה כפולה, גם כשמה שמתחת לאצבע התחלף
+// שדה שנשלח והוא לא טוב: במיקוד, מסומן, וההודעה שלו קשורה אליו ונאמרת
+const flaw = async (p, id, by, t) => { await sleep(100); eq(await foc(p), id); assert.deepEqual(await p.evaluate(([id, by]) => { const f = document.getElementById(id), n = document.getElementById(by); return [f.getAttribute('aria-invalid'), f.getAttribute('aria-describedby'), n.innerText, !!(n.closest('[role=alert]') || n.querySelector('[role=alert]')), n.getBoundingClientRect().top - f.getBoundingClientRect().bottom < 24]; }, [id, by]), ['true', by, t, true, true]); };
+const DEAD = () => { window.NADIR_BROKERS = ['ws://localhost:9009']; }; // טלפון בלי חיבור
 const OLD0 = 'משהו שהיה בכל בית בישראל לפני 30 שנה', NEW0 = 'משחק ששיחקנו בשכונה כשהיינו ילדים';
 
 const T = {
@@ -19,7 +22,7 @@ const T = {
     await mark(h, 'דניאל'); await has(h, 'שאלה סודית'); assert(await opened(h)); eq(await h.inputValue('#q1'), 'חטיף מהילדות של סבתא'); eq((await texts(h))[1], 'חטיף מהילדות של סבתא');
     // שאלה אחרונה חדשה מופיעה בכרטיס הסודי במקום, ומה שהוקלד לשאלה אחרת לא עובר אליה
     await h.fill('#sec', 'הצחוק'); await h.click('button:has-text("בסוד")'); await has(h, 'התשובה הסודית נשמרה'); await h.fill('#q7', 'מה {שם} לוקחת לים'); await h.locator('#q7').blur();
-    await has(h, 'כולם יקבלו: „מה תמר לוקחת לים”'); eq(await h.inputValue('#sec'), ''); assert(await opened(h)); await tap(h, '[data-act=crown]:has-text("תמר")'); await has(t, 'מה תמר לוקחת לים');
+    await h.waitForFunction(() => document.querySelector('.ripe .q')?.innerText === 'מה תמר לוקחת לים'); eq(await h.inputValue('#sec'), ''); assert(await opened(h)); await tap(h, '[data-act=crown]:has-text("תמר")'); await has(t, 'מה תמר לוקחת לים');
     // בלי אף שאלה: מה שנשמר אחרון עדיין בתוקף, ואי אפשר להתחיל
     for (const i of [0, 1, 7]) await h.fill('#q' + i, ''); await h.locator('#q7').blur(); await has(h, NONE); await note(h, 'השינויים נשמרים לבד'); await has(t, 'מה תמר לוקחת לים'); eq((await texts(h))[7], 'מה {שם} לוקחת לים');
     assert(Math.abs(await bar() - y) < 1); await h.click('summary:has-text("שינוי השאלות")'); await next(h); assert(await opened(h)); eq(await foc(h), 'q0'); eq(await h.innerText('.host [role=alert]'), NONE); assert(!(await t.innerText('#app')).includes('מתוך'));
@@ -112,6 +115,86 @@ const T = {
     const h = await open(), i = await join(h, 'אמא'), id = h.id, home = async t => { await h.goto('about:blank'); await h.goto('http://localhost:9000/'); eq(await h.innerText('[data-act=resume]'), t); await h.click('[data-act=resume]'); await h.waitForSelector('.band, .end'); eq(h.url().split('#')[1], id); };
     await home('חזרה למשחק שפתחת'); await next(h); await next(h); await has(i, 'בכל בית'); await home('חזרה למשחק (שאלה 1 מתוך 3)'); for (const q of ['בכל בית', 'חטיף']) { await has(i, q); await reveal(h); await next(h); } await home('חזרה למשחק (שאלה 2 מתוך 3)');
     await next(h); await has(i, 'מאפיין'); await reveal(h); await tap(h, '[data-form=typed] button'); await tap(h, '[data-form=typed] button'); await next(h); await has(i, 'אלופי'); await home('לתוצאות המשחק האחרון');
+  },
+  async 'הלובי של האורחים, ושינוי השם'() {
+    const h = await open(), i = await join(h, 'אמא', { w: 320 }), a = await join(h, 'אבא'), save = 'button:has-text("שמירה")', chips = p => p.locator('[data-live=chips] .chip').allInnerTexts();
+    for (const t of ['נדיר', 'מצוי', 'שכיח', 'כמו כלת יום ההולדת']) assert((await i.innerText('.key')).includes(t)); eq(await h.locator('.key').count(), 0);
+    // שם של מישהו אחר: ההודעה נאמרת, קשורה לשדה, ובלי "זה אני". היא יורדת כשמתחילים לתקן
+    await i.click('[data-act=rename]'); eq(await foc(i), 'rn'); eq(await i.inputValue('#rn'), 'אמא'); await i.fill('#rn', 'אבא!'); await i.focus(save); await i.keyboard.press('Enter'); await flaw(i, 'rn', 'taken', 'כבר יש במשחק אבא. אם זה מישהו אחר, הוסיפו אות או שם משפחה.');
+    eq(await i.locator('[data-act=takeover]').count(), 0); await i.keyboard.press('End'); await i.keyboard.type('ב'); eq(await i.locator('#taken').count(), 0); eq(await i.getAttribute('#rn', 'aria-invalid'), null); eq(await wide(i), 0);
+    await i.click('[data-act=unname]'); eq(await foc(i), 'rename'); await has(i, 'אמא, נכנסת!'); eq((await chips(h)).length, 3);
+    // סימון ככלת יום ההולדת באמצע ההקלדה לא מוחק את השם. והסימון, הסוד והמקום ברשימה נשארים אחרי השינוי
+    await i.click('[data-act=rename]'); await i.fill('#rn', 'תמ'); await mark(h, 'אמא'); await has(i, 'שאלה סודית'); eq(await foc(i), 'rn'); await i.keyboard.type('ר'); await i.fill('#sec', 'הצחוק'); await i.click('[data-form=secret] button'); await has(h, 'אמא כבר כתבה'); eq(await i.inputValue('#rn'), 'תמר');
+    await i.press('#rn', 'Enter'); await has(i, 'תמר, נכנסת!'); await has(h, 'תמר כבר כתבה'); await has(a, 'תמר'); eq((await chips(a)).join(), 'דניאל,תמר,אבא'); eq(await a.innerText('.chip.bd'), 'תמר'); eq(await i.inputValue('#sec'), 'הצחוק'); await i.reload(); await has(i, 'תמר, נכנסת!');
+    // המשחק התחיל באמצע: השאלה עולה והשם הקודם נשאר. בכניסה, אותה הודעה, ואפשר גם לומר שזה אני
+    await a.click('[data-act=rename]'); await a.fill('#rn', 'סבא'); await next(h); await has(a, 'בכל בית'); eq(await a.locator('#rn').count(), 0); await ans(a, 'שטיח'); const n = await phone('n', h.id); await n.waitForSelector('#jn'); await sleep(400);
+    await n.fill('#jn', 'אבא'); await n.press('#jn', 'Enter'); await flaw(n, 'jn', 'taken', 'כבר יש במשחק אבא. אם זה מישהו אחר, הוסיפו אות או שם משפחה.'); eq(await n.locator('[data-act=takeover]').count(), 1); await n.fill('#jn', 'סבא'); eq(await n.locator('[data-act=takeover]').count(), 0); await n.press('#jn', 'Enter'); await has(n, 'בכל בית');
+  },
+  async 'אורך התשובה, תשובה ריקה, ועדכון'() {
+    const h = await open(4, { w: 320 }), i = await join(h, 'אמא', { w: 320, h: 568 }), left = p => p.innerText('#ansn'), send = '[data-form=answer] button', at = p => p.evaluate(() => document.querySelector('[data-form=answer] button').getBoundingClientRect().y), LONG = 'משהו ארוך '.repeat(6);
+    await next(h); await next(h); await has(i, 'בכל בית'); eq(await i.innerText('label[for=ans]'), 'תשובה שאף אחד אחר לא יכתוב'); await i.click(send); await flaw(i, 'ans', 'ansn', 'עוד לא כתבת תשובה');
+    await i.keyboard.type('ש'); eq(await left(i), ''); for (const [n, t] of [[49, ''], [50, 'נשארו 10 תווים'], [58, 'נשארו 2 תווים'], [59, 'נשאר תו אחד'], [60, 'הגעת לאורך המרבי']]) { await i.fill('#ans', LONG.slice(0, n)); eq(await left(i), t); } eq(await i.locator('#ansn [role], #ansn[role]').count(), 0);
+    // הזמן נגמר, והשדה ריק: הודעה אחת בכל רגע
+    await i.fill('#ans', ' '); await has(i, 'אפשר עדיין לענות', 6000); await i.press('#ans', 'Enter'); await flaw(i, 'ans', 'ansn', 'עוד לא כתבת תשובה'); eq(await i.innerText('#late'), ''); await i.keyboard.type('שט'); eq(await left(i), ''); await has(i, 'מה שכתוב כאן יישלח לבד');
+    await i.fill('#ans', LONG.slice(0, 59) + 'ץ'); await sleep(750); await i.click(send); await has(i, 'התקבלה'); eq(await wide(i), 0); await sleep(750);
+    // עדכון: התשובה הקודמת נחשבת, ביטול חוזר אליה ומוחק את הטיוטה, ונגיעה כפולה לא סוגרת את מה שנפתח
+    await twice(i, '[data-act=edit]', send); await has(i, 'התשובה הקודמת עדיין נחשבת: ' + LONG.slice(0, 59) + 'ץ'); eq(await i.innerText(send), 'עדכון התשובה'); eq(await left(i), 'הגעת לאורך המרבי'); eq(await wide(i), 0); await i.fill('#ans', 'וילון'); await tap(i, '[data-act=cancel]');
+    eq(await foc(i), 'edit'); await sleep(750); await i.click('[data-act=edit]'); assert((await i.inputValue('#ans')).endsWith('ץ')); await i.fill('#ans', ''); await i.press('#ans', 'Enter'); await flaw(i, 'ans', 'ansn', 'עוד לא כתבת תשובה חדשה'); await ans(i, 'מזגן'); eq(await live(i, 'said'), 'מזגן'); await has(h, 'ענו 1 מתוך 2');
+    await i.click('[data-act=edit]'); await i.fill('#ans', 'שטיח'); await ans(h, 'מזגן'); await reveal(h); await pts(i, 3); await has(i, 'מצוי. אותה תשובה כמו דניאל'); eq(await i.locator('.mine small').count(), 0);
+    // נגיעה כפולה על השליחה של המנחה לא פותחת את התשובה מחדש
+    await next(h); await has(h, 'חטיף'); await h.fill('#ans', 'במבה'); await twice(h, send, '[data-act=edit]'); await has(h, 'התשובה התקבלה'); eq(await h.locator('#ans').count(), 0);
+  },
+  async 'התשובה הסודית, מהלובי עד הסוף'() {
+    const h = await open(), [t, i] = await Promise.all([join(h, 'תמר', { w: 320 }), join(h, 'אמא')]), go = '[data-form=secret] button'; await mark(h, 'תמר'); await has(t, 'שאלה סודית'); assert(!(await t.innerText('.ripe')).includes('„')); eq(await t.innerText('.ripe .q'), 'דבר שהכי מאפיין את תמר');
+    assert((await t.evaluate(() => getComputedStyle(document.querySelector('.ripe .q')).fontFamily)).includes('David Libre')); await t.click(go); await flaw(t, 'sec', 'secn', 'עוד לא כתבת תשובה');
+    eq(await t.evaluate(() => { const c = getComputedStyle(document.activeElement); return [c.outlineStyle, c.outlineWidth, c.outlineColor, c.outlineOffset].join(' '); }), 'solid 3px rgb(255, 255, 255) 3px');
+    await t.fill('#sec', 'הצחוק'); eq(await t.innerText(go), 'שמירה בסוד'); await t.focus(go); await t.keyboard.press('Enter'); await t.waitForFunction(() => document.activeElement.innerText === 'עדכון התשובה'); await has(t, 'התשובה הסודית נשמרה.');
+    // בלי תשובה: השדה פתוח מתחת להסבר. אחרי שמירה: כמו כל תשובה שנשלחה
+    await next(h); for (const q of ['בכל בית', 'חטיף']) { await has(i, q); await ans(i, q); await reveal(h); await next(h); } await next(h); await has(i, 'מאפיין'); eq(await i.innerText('label[for=ans]'), 'הניחוש שלך: מה תמר כתבה?'); eq(await live(t, 'ok'), 'התשובה הסודית נשמרה'); eq(await live(t, 'said'), 'הצחוק');
+    const says = async () => (await t.innerText('#app')).split('דבר שהכי מאפיין את תמר'); eq((await says()).length, 2); await has(t, 'עכשיו כולם מנסים לנחש מה כתבת.'); eq(await t.locator('#sec').count(), 0); await tap(t, '[data-act=edit]'); await has(t, 'התשובה הקודמת עדיין נחשבת: הצחוק'); eq((await says()).length, 2);
+    await t.fill('#sec', 'משהו'); await tap(t, '[data-act=cancel]'); eq(await live(t, 'said'), 'הצחוק'); await tap(t, '[data-act=edit]'); eq(await t.inputValue('#sec'), 'הצחוק'); await t.fill('#sec', 'צחוק'); await t.press('#sec', 'Enter'); await has(t, 'התשובה הסודית נשמרה'); eq(await live(t, 'said'), 'צחוק'); eq(await wide(t), 0);
+    await ans(i, 'הצחוק'); await ans(h, 'x'); await next(h); await next(h); await pts(i, 20); await has(t, '1\nניחשו בדיוק מה שכתבת'); await next(h); await tap(h, '[data-act=ng]'); await h.click('[data-act=again]'); await has(t, 'שאלה סודית');
+    // משחק שני, בלי תשובה סודית: הכרטיס אומר מה קורה, והתוצאה לא סופרת ניחושים
+    await next(h); for (const q of ['בכל בית', 'חטיף']) { await has(i, q); await reveal(h); await next(h); } await next(h); await has(t, 'עכשיו כולם מנסים לנחש מה תהיה התשובה שלך. מי שיכתוב בדיוק אותו דבר יקבל 10 נקודות.'); assert(!(await t.innerText('#app')).includes('שאלה סודית')); await t.click(go); await flaw(t, 'sec', 'secn', 'עוד לא כתבת תשובה');
+    await reveal(h); await has(t, 'הפעם כולם ניסו לנחש אותך.'); await tap(h, '[data-form=typed] button'); await tap(h, '[data-form=typed] button'); await has(t, 'נשארה סודית'); eq(await live(t, 'mine'), 'הפעם לא כתבת תשובה סודית.');
+  },
+  async 'קישור לא שלם, וקישור בלי משחק'() {
+    const code = 'abcdefghjk', no = 'לא מצאנו משחק פעיל בקישור הזה.', [bad, home, i, j, off, h] = await Promise.all([phone('bad', 'abcdefgh'), phone('home'), phone('אמא', code), phone('j', code), phone('off', code, { init: DEAD }), open()]), name = async p => { await p.waitForSelector('#jn'); await p.fill('#jn', p.n); await p.press('#jn', 'Enter'); await has(p, 'מתחברים למשחק'); };
+    eq(await bad.innerText('[role=alert].err'), 'הקישור לא שלם. בקשו מהמנחה לשלוח אותו שוב.'); assert(!(await bad.innerText('#app')).includes('הוזמנת')); await has(home, 'הוזמנת למשחק? פותחים את הקישור או סורקים את הקוד מהטלפון של המנחה.'); assert(!(await home.innerText('#app')).includes('לא שלם'));
+    await Promise.all([name(i), name(off)]); const at = await Promise.all([[i, no + ' אם המנחה יפתח אותו, תיכנסו לבד.'], [j, no]].map(([p, t]) => has(p, t, 40000).then(() => p.evaluate(() => performance.now())))); assert(at.every(t => t > 30000), String(at)); await has(off, 'מתחברים למשחק'); eq(await off.locator('[data-act=retry]').count(), 0);
+    await i.focus('[data-act=retry]'); await i.keyboard.press('Enter'); await has(i, 'מתחברים למשחק'); eq(await foc(i), 'retry'); await sleep(1500);
+    // המשחק הופיע: נכנסים לבד
+    await h.evaluate(([a, b]) => { localStorage['nadir:' + b] = localStorage['nadir:' + a]; }, [h.id, code]); await h.goto('about:blank'); await h.goto(U + '#' + code); await has(i, 'אמא, נכנסת!'); await has(h, '2 משתתפים'); await j.waitForFunction(() => !document.querySelector('[data-act=home]')); await j.fill('#jn', 'אבא'); await j.press('#jn', 'Enter'); await has(j, 'אבא, נכנסת!');
+  },
+  async 'הנקודות שהשתנו, והשורה שלי'() {
+    const h = await open(), [i, a, d] = await Promise.all([join(h, 'אמא'), join(h, 'אבא', { still: 1 }), join(h, 'דני')]), moved = p => p.evaluate(() => window.moves); for (const p of [i, a]) await p.evaluate(() => { window.moves = 0; addEventListener('animationstart', e => window.moves += e.animationName === 'moved'); });
+    await next(h); await next(h); await has(i, 'בכל בית'); await ans(i, 'שטיח'); await ans(a, 'מרבד'); await ans(d, 'שטיח!'); await reveal(h); await pts(i, 3); await has(i, 'מצוי. אותה תשובה כמו דני'); assert(/^תשובות דומות אוחדו: (שטיח \/ שטיח!|שטיח! \/ שטיח)$/.test(await i.innerText('.mine small'))); eq(await a.locator('.mine small').count(), 0); eq(await moved(i), 0);
+    await sleep(750); await h.click('.a:has-text("שטיח")'); await h.click('.a:has-text("מרבד")'); await tap(h, '[data-act=merge]'); await pts(i, 1); await has(a, 'תשובות דומות אוחדו: '); eq((await a.innerText('.mine small')).split(': ')[1].split(' / ').sort().join(), 'מרבד,שטיח,שטיח!'); await sleep(900); eq(await moved(i), 1); eq(await moved(a), 0);
+    await tap(h, '.a:has-text("שטיח")'); await tap(h, '[data-act=split]'); await pts(a, 5); eq(await a.locator('.mine small').count(), 0); await sleep(3500); eq(await moved(i), 2);                     // פעימות של המנחה לא מזיזות שוב
+    await next(h); await has(i, 'חטיף'); await ans(i, 'במבה'); await reveal(h); await next(h); await has(i, 'לוח התוצאות'); for (const p of [h, i]) { const m = p.locator('[aria-current=true]'); eq(await m.count(), 1); eq((await m.innerText()).replace(/\s+/g, ' '), p === h ? '4 דניאל זה אני 0' : '1 אמא זה אני 8'); eq(await m.evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(230, 239, 223)'); }
+  },
+  async 'הפודיום'() {
+    const C = [[{ דניאל: 3, אמא: 3, אבא: 2, תמר: 1 }, 'דניאל אמא|אבא|4 תמר'], [{ דניאל: 2, 'Christopher Wood': 3, אלכסנדרה: 3, תמר: 3, אמא: 1, אבא: 0 }, 'אלכסנדרה תמר Christopher Wood|4 דניאל 5 אמא 6 אבא'], [{ דניאל: 3, אמא: 3, אבא: 3, תמר: 3, 'סבתא רבקה': 3, 'דודה מרים': 3, רותי: 1 }, 'אבא אמא דודה מרים דניאל סבתא רבקה תמר|7 רותי'],
+      [{ 'Montgomery Wells': 3, 'אלכסנדרה הגדולה': 2, Bartholomew: 2, דניאל: 1, אמא: 1, אבא: 0 }, 'Montgomery Wells|אלכסנדרה הגדולה Bartholomew|4 אמא 4 דניאל 6 אבא'], [{ Winthrop: 3, דניאל: 2, אמא: 1, אבא: 0 }, 'Winthrop|דניאל|אמא|4 אבא'], [{ דניאל: 0, אמא: 0 }, '1 אמא 1 דניאל']];
+    await Promise.all([[320, C.slice(0, 3)], [320, C.slice(3)], [390, C.slice(3)]].map(async ([w, L]) => {
+      const h = await open(0, { w, h: 700 }), words = t => t.match(/[א-תA-Za-z ]+/g).map(x => x.trim()).filter(Boolean);
+      for (const [P, want] of L) { await h.evaluate(k => { const r = JSON.parse(localStorage[k]); r.docs = [r.me]; localStorage[k] = JSON.stringify(r); }, 'nadir:' + h.id); await seed(h, Object.keys(P));
+        await h.evaluate(([P, k]) => { const r = JSON.parse(localStorage[k]); Object.assign(r.S, { phase: 'end', q: 2, sec: 'x', A: [0, 1, 2].map(q => r.docs.filter(d => P[d.name] > q).map(d => [d.id, d.name + q, d.name + q])) }); localStorage[k] = JSON.stringify(r); }, [P, 'nadir:' + h.id]); await h.reload(); await h.waitForSelector('.hero.end');
+        const got = await h.evaluate(() => [...[...document.querySelectorAll('.podium div')].map(d => [...d.querySelectorAll('strong')].map(s => s.textContent).join(' ')), [...document.querySelectorAll('.rank li')].map(l => l.querySelector('em').textContent + ' ' + l.querySelector('span').firstChild.textContent.trim()).join(' ')].filter(Boolean).join('|'));
+        const sort = t => t.split('|').map(x => x.split(' ').sort().join(' ')).join('|'); eq(sort(got), sort(want)); const me = h.locator('[aria-current=true]'); eq(await me.count(), 1); assert((await me.innerText()).includes('זה אני')); eq(await wide(h), 0);
+        // שום מילה בשם לא נשברת, והשם הגדול הוא של מנצח יחיד עם שם קצר
+        const cut = await h.evaluate(() => [...document.querySelectorAll('.podium strong')].flatMap(s => [...s.textContent.matchAll(/\S+/g)].filter(m => { const r = document.createRange(); r.setStart(s.firstChild, m.index); r.setEnd(s.firstChild, m.index + m[0].length); return new Set([...r.getClientRects()].map(x => x.y)).size > 1; }).map(String))); assert.deepEqual(cut, []);
+        const big = await h.evaluate(() => { const s = document.querySelector('.g1 strong'); return s && parseFloat(getComputedStyle(s).fontSize); }), one = want.startsWith('Montgomery') ? 40 : want.startsWith('Winthrop') ? 68 : 0; if (one) assert(big <= one && big > one * .8, `${want} ${big}`); else if (big) assert(big <= 40);
+        if (big) assert((await live(h, 'rare')).includes('הכי הרבה במשחק: ')); else await has(h, 'הפעם אף אחד לא קיבל נקודות.'); }
+    }));
+  },
+  async 'המסך הראשון, והודעת החיבור'() {
+    for (const [w, hh, s] of [[390, 844, 'form>button'], [1280, 800, '#hn'], [390, 664, '#hn'], [320, 568, '#hn']]) { const p = await phone('home', '', { w, h: hh, qs: null }), b = await p.locator(s).boundingBox(); assert(b.y + b.height <= hh, `${w}x${hh} ${b.y + b.height}`); eq(await wide(p), 0);
+      const g = await p.evaluate(() => { const t = document.querySelector('.logo').getBoundingClientRect(); return [...document.querySelectorAll('.palm path')].some(x => { const r = x.getBoundingClientRect(); return r.width && r.left < t.right && r.right > t.left && r.bottom > t.top + 40 && r.top < t.bottom && r.width > 60 && r.left > t.left; }); }); eq(g, false); }
+    const j = await phone('j', 'abcdefghjk'); assert((await j.locator('.hero').boundingBox()).height > 400);                                         // בדף הכניסה העץ נשאר שלם
+    const h = await open(0, { init: DEAD, h: 664 }), top = () => h.evaluate(() => { const n = document.getElementById('net').getBoundingClientRect(), a = document.getElementById('app').getBoundingClientRect(), b = document.querySelector('.host').getBoundingClientRect(); return [n.top, a.top - n.bottom, innerHeight - b.bottom].map(Math.round); });
+    await h.waitForSelector('#net:not([hidden])'); await h.evaluate(() => scrollTo(0, 0)); assert.deepEqual(await top(), [0, 0, 0]); await h.evaluate(() => scrollTo(0, 1e6)); const [n, , b] = await top(); assert.deepEqual([n, b], [0, 0]); eq(await wide(h), 0);
+    await next(h); await next(h); await has(h, 'שאלה 1 מתוך 3'); await h.evaluate(() => scrollTo(0, 0)); assert.deepEqual((await top()).slice(0, 2), [0, 0]);
   },
 };
 run(T);
