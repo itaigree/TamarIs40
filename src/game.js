@@ -590,14 +590,14 @@ const LIVE = {
 /* נגיעה נחשבת רק אם מה שהיא עושה כבר היה על המסך 0.7 שנייה לפני הלחיצה. כך נגיעה כפולה לא מדלגת על
    מסך, לא מאשרת שאלה שלא נקראה, ולא פוגעת בתשובה או בשם אחרים כי הרשימה זזה */
 const seen = {}, GUARD = { next: 'bar', back: 'bar', skip: 'skip', pick: 'list', merge: 'tools', split: 'tools', yes: 'tools', no: 'tools', bad: 'tools', match: 'tools', crown: 'people', x: 'people', keep: 'people', kick: 'people', move: 'people', offer: 'offer', names: 'offer', addsec: 'bar', orig: 'orig', cancel: 'edit' };
-let press = 0, pressT = 0, order = '', moves = 0;
+let press = 0, pressT = 0, order = '', moves = 0, keys = false; // keys: הפעולה האחרונה הייתה במקלדת
 const saw = (k, v, sure) => { // כשהשאלה "בכל זאת?" יורדת מהמסך לא סופרים מחדש: הנגיעה הבאה בטוחה
   const e = seen[k] ||= {};
   if (e.v !== v || sure && !e.sure) e.t = performance.now();
   e.v = v; e.sure = sure;
 };
 const ready = k => !seen[k] || (press || performance.now()) - seen[k].t >= 700;
-const down = e => { if (!e.repeat) { clearTimeout(pressT); press = performance.now(); } };
+const down = e => { keys = e.type === 'keydown'; if (!e.repeat) { clearTimeout(pressT); press = performance.now(); } else if (e.key === 'Enter') e.preventDefault(); }; // מקש מוחזק לא לוחץ גם על הכפתור שהמיקוד עבר אליו
 const up = () => { clearTimeout(pressT); pressT = setTimeout(() => press = 0, 400); };
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, down, true);
 for (const t of ['pointerup', 'pointercancel', 'keyup']) addEventListener(t, up, true);
@@ -707,7 +707,7 @@ function go(el, at = 99) {
   if (!el) return false;
   const field = el.tagName === 'INPUT', button = el.tagName === 'BUTTON'; if (!field && !button) el.tabIndex = -1;
   el.focus({ preventScroll: !field || !!el.closest('.host') });
-  if (field) el.setSelectionRange(at, at); else if (button && el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest' });
+  if (field) el.setSelectionRange(at, at); else if (button && keys) el.scrollIntoView({ block: 'nearest' });
   return el === document.activeElement;
 }
 // אותו כפתור אחרי ציור מחדש. אם הוא כבר לא שם: הראשון מסוגו, מה שהוא פועל עליו, הכפתור הראשי, ולבסוף הכותרת

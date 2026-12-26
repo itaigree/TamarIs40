@@ -165,7 +165,7 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 }
 @media(max-width:350px) and (max-height:620px){
 .now{padding-top:calc(11px + env(safe-area-inset-top));padding-bottom:20px;gap:8px}.now .round{margin-top:0}.now .q{font-size:29px}
-.now~.time svg{height:30px}.now~form{gap:10px;margin-top:-12px}.now~form label{gap:4px}.now~form button{min-height:52px}
+.now~.time svg{height:30px}.now~form{gap:10px;margin-top:-12px}.now~.ripe #late:empty{margin-top:-10px}.now~form label{gap:4px}.now~form button{min-height:52px}
 }
 
 [data-live=quiet]{font-weight:700;margin-top:4px}
