@@ -348,11 +348,13 @@ setInterval(() => {
 }, 3000);
 let hidAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hidAt = Date.now(); if (isHost && S?.phase === 'lobby') saveQs(); return; }
+  if (document.hidden) { hidAt = Date.now(); return leave(); }
   heard = Date.now();
   if (room && Date.now() - hidAt > 4000) Net.dial(); // טלפון שנרדם: מתחברים מחדש מיד
   wake();
 });
+const leave = () => { if (S) saveQs(); }; // שאלה שעוד כותבים כשעוברים לוואטסאפ או מרעננים
+addEventListener('pagehide', leave);
 window.addEventListener('online', () => room && Net.dial());
 let lock = null;
 async function wake() { try { if (room && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen'); } catch {} }
@@ -470,7 +472,7 @@ ${g ? `<button class="alt" data-act="resume">${way}</button>` : ''}
     const q = S.q, last = q === lastQ(), need = typing();
     return [`show${q}${need ? 'n' : ''}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="q sm">${esc(qText(q))}</p>`)}<div class="mine" data-live="mine"></div>${last ? '<div data-live="secret"></div>' : ''}
 <div class="ans pop" data-live="ans"></div>${manage}
-${isHost ? `<div class="host"><div class="stack" data-live="tools"></div>${need ? `<form data-form="typed"><label for="ts">${esc(S.bday)} עוד לא כתבה תשובה סודית. אפשר להקליד בשמה:<input type="text" id="ts" maxlength="40" autocomplete="off" value="${esc(secret())}"></label><button data-live="next"></button></form>` : `${last && S.sec === '' ? '<button class="line" data-act="addsec">להוסיף את התשובה הסודית</button>' : ''}<button data-act="next" data-live="next"></button>`}</div>` : ''}`];
+${isHost ? `<div class="host"><div class="stack" data-live="tools"></div>${need ? `<form data-form="typed"><label for="ts">${secret() ? `מה ש${esc(S.bday)} כתבה:` : `${esc(S.bday)} עוד לא כתבה תשובה סודית. אפשר להקליד בשמה:`}<input type="text" id="ts" maxlength="40" autocomplete="off" value="${esc(secret())}"></label><button data-live="next"></button></form>` : `${last && S.sec === '' ? '<button class="line" data-act="addsec">להוסיף את התשובה הסודית</button>' : ''}<button data-act="next" data-live="next"></button>`}</div>` : ''}`];
   }
   if (S.phase === 'board') return ['board' + S.q, `${band(`${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h2>לוח התוצאות</h2>`)}<div data-live="rank"></div>${manage}${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`, `<button class="line" data-act="back">${BACK}</button>`)}`];
 
@@ -597,7 +599,7 @@ function paint() {
     setTimeout(() => app.querySelector('.pop')?.classList.remove('pop'), 2600);
     if (k.startsWith('end')) dropDates();
   }
-  fill(app); saw('orig', !!undoQs);
+  fill(app); saw('orig', curKey + !!undoQs);
   const bar = app.querySelector('.host'); if (bar !== curBar) { bars.disconnect(); [netBar, curBar = bar].forEach(b => b && bars.observe(b)); pad(); }
   if (isHost && S) markSeen();
   tick();
