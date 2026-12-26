@@ -1,36 +1,5 @@
 // טעויות של מסיבה: טקסט שלא נשלח, נגיעה כפולה, הוצאה בטעות, טלפון שנעלם. כל קטע הוא חדר נפרד, וכולם רצים במקביל
-const { chromium } = require('playwright'), { spawn } = require('child_process'), assert = require('assert');
-const sleep = t => new Promise(r => setTimeout(r, t)), U = 'http://localhost:9000/';
-const QS = ['משהו שהיה בכל בית', 'חטיף מהילדות', '', '', '', '', '', 'דבר שהכי מאפיין את {שם}'];
-let b; const errs = [];
-async function phone(n, id = '', o = {}) {
-  const c = await b.newContext({ viewport: { width: 390, height: 780 } });
-  await c.addInitScript(({ QS, skew }) => {
-    if (location.protocol === 'about:') return;
-    window.NADIR_BROKERS = ['ws://localhost:9001', 'ws://localhost:9002'];
-    const cat = i => i < 3 ? 'נוסטלגיה' : i < 6 ? 'גיל 40' : 'כלת יום ההולדת';
-    localStorage['nadir:qs'] ||= JSON.stringify({ all: QS.map((q, i) => [cat(i), q]), secs: 45 });
-    if (skew) { const real = Date.now.bind(Date); Date.now = () => real() + skew; }
-  }, { QS, skew: o.skew });
-  const p = await c.newPage(); p.n = n; p.on('pageerror', e => errs.push(n + ': ' + e.message));
-  await p.goto(U + (id && '#' + id)); return p;
-}
-const has = (p, t, ms = 8000) => p.waitForFunction(t => document.getElementById('app').innerText.includes(t), t, { timeout: ms })
-  .catch(async () => { throw new Error(`${p.n}: missing "${t}" in\n${await p.innerText('#app')}`); });
-const live = (p, k) => p.locator(`[data-live=${k}]`).first().innerText();
-const pts = (p, v) => p.waitForFunction(v => parseInt(document.querySelector('[data-live=pts]')?.innerText) === v, v, { timeout: 6000 })
-  .catch(async () => { throw new Error(`${p.n}: expected ${v} points, has ${await live(p, 'pts')}`); });
-async function open(secs) { // מנחה. secs: שעון קצר מאלה שבתפריט
-  const h = await phone('host'); await h.fill('#hn', 'דניאל');
-  if (secs) await h.evaluate(v => { const s = document.getElementById('secs'); s.add(new Option(v, v)); s.value = v; }, String(secs));
-  await h.click('form button:has-text("פתיחת משחק")'); await has(h, 'מצטרפים'); h.id = h.url().split('#')[1]; return h;
-}
-async function join(h, n, o) { const p = await phone(n, h.id, o); await p.waitForSelector('#jn'); await sleep(400); await p.fill('#jn', n); await p.click('button:has-text("נכנסים")'); await has(p, 'נכנסת'); return p; }
-const ans = async (p, t) => { await p.fill('#ans', t); await p.click('button:has-text("שליחה")'); await has(p, 'התקבלה'); };
-const tap = async (h, sel) => { await sleep(750); await h.click(sel); };                        // נגיעה אחת, אחרי שקוראים את הכפתור
-const next = h => tap(h, '[data-act=next]');
-const reveal = async h => { await next(h); if ((await live(h, 'next').catch(() => '')).includes('בכל זאת')) await next(h); };
-const mark = (h, n) => tap(h, `[data-act=crown]:has-text("${n}")`);
+const assert = require('assert'), { sleep, U, phone, has, live, pts, open, join, ans, tap, next, reveal, mark, run } = require('./lib.cjs');
 
 const T = {
   async 'מה שנכתב ולא נשלח'() {
@@ -43,7 +12,7 @@ const T = {
     await reveal(h); await pts(a, 5); await pts(h, 5); assert((await live(i, 'mine')).includes('לא שלחת'));
     // תשובה שהתקבלה לא מוחלפת בעריכה שלא הסתיימה, וטיוטה לא עוברת לשאלה הבאה
     await next(h); await has(a, 'חטיף'); assert.equal(await a.inputValue('#ans'), '');
-    await ans(a, 'במבה'); await a.click('[data-act=edit]'); await a.fill('#ans', 'ביס'); await i.fill('#ans', 'במבה');
+    await ans(a, 'במבה'); await tap(a, '[data-act=edit]'); await a.fill('#ans', 'ביס'); await i.fill('#ans', 'במבה');
     await reveal(h); await pts(a, 8); await pts(i, 3); assert(!(await live(a, 'ans')).includes('ביס'));
     // טלפון שחזר רק אחרי החשיפה מקבל הודעה כנה
     await next(h); await has(h, 'לוח התוצאות'); await next(h); await has(i, 'מאפיין'); assert.equal(await i.inputValue('#ans'), '');
@@ -59,12 +28,12 @@ const T = {
     for (const q of ['בכל בית', 'חטיף']) { await has(i, q); assert(!(await i.innerText('#app')).includes('מנחשים')); await reveal(h); await next(h); if (q === 'חטיף') await next(h); }
     for (const p of [h, ...P]) await has(p, says);                                                           // גם כשאף אחת לא מסומנת: המנחה יקליד בשמה, וזה שווה 10
     await i.locator('#ans').pressSequentially('הצ'); await h.click('summary:has-text("המשתתפים")'); await mark(h, 'תמר');
-    await has(t, 'שאלה סודית'); assert(!(await t.innerText('#app')).includes('מנחשים')); for (const p of [h, i, a]) await has(p, says);
+    await has(t, 'עכשיו כולם מנסים לנחש מה תהיה התשובה שלך'); assert(!(await t.innerText('#app')).includes('מנחשים')); for (const p of [h, i, a]) await has(p, says);
     assert.equal(await i.evaluate(() => document.activeElement.id + document.activeElement.value), 'ansהצ');   // הסימון לא קוטע הקלדה
     await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await ans(i, 'הצחוק'); await ans(a, 'צחוק!'); await ans(h, 'עקשנות');
     await next(h); await next(h); await pts(i, 10); await pts(a, 10); await pts(h, 5); await pts(t, 0);      // גם כששניים ניחשו, כל אחד מקבל 10
     // משחק שלם בלי סימון: מי שניחש יודע מראש, ומקבל 10
-    await next(h); await tap(h, '[data-act=ng]'); await h.click('[data-act=again]'); await has(i, 'נכנסת'); await mark(h, 'תמר'); await has(h, 'עוד לא סימנת');
+    await next(h); await tap(h, '[data-act=ng]'); await h.click('[data-act=again]'); await has(i, 'נכנסת'); await mark(h, 'תמר'); await has(h, 'לסמן את תמר ככלת יום ההולדת?');
     await next(h); await next(h); for (const q of ['בכל בית', 'חטיף']) { await has(i, q); await reveal(h); await next(h); } await next(h); await has(i, says); await has(t, says);
     await ans(i, 'הצחוק'); await reveal(h); await sleep(750); await h.fill('#ts', 'הצחוק'); await h.click('[data-form=typed] button'); await pts(i, 10); await has(i, 'בדיוק מה שתמר כתבה!');
   },
@@ -127,8 +96,8 @@ const T = {
     // ממשיכים מדפדפן אחר: התשובה, הנקודות והסוד עוברים, והטלפון הראשון נשאר מעודכן
     const other = async n => { const p = await phone(n + '2', h.id); await p.waitForSelector('#jn'); await sleep(400); await p.fill('#jn', n); await p.click('button:has-text("נכנסים")'); await p.click('[data-act=takeover]'); return p; };
     await ans(i, 'ביסלי'); const [i2, t2] = await Promise.all([other('אמא'), other('תמר')]); await has(i2, 'ביסלי'); await pts(i2, 3); assert.equal(await live(h, 'count'), 'ענו 2 מתוך 4');
-    await i2.click('[data-act=edit]'); await ans(i2, 'קליק'); await has(i, 'קליק'); await has(i, 'התשובה התקבלה'); await ans(t2, 'אפרופו'); await ans(h, 'דובונים');
-    await next(h); await pts(i, 8); await next(h); await next(h); await has(t2, 'שאלה סודית'); assert.equal(await t2.inputValue('#sec'), 'הצחוק'); await ans(c, 'הצחוק');
+    await tap(i2, '[data-act=edit]'); await ans(i2, 'קליק'); await has(i, 'קליק'); await has(i, 'התשובה התקבלה'); await ans(t2, 'אפרופו'); await ans(h, 'דובונים');
+    await next(h); await pts(i, 8); await next(h); await next(h); await has(t2, 'התשובה הסודית נשמרה'); assert.equal(await live(t2, 'said'), 'הצחוק'); await ans(c, 'הצחוק');
     await reveal(h); await next(h); await pts(c, 20);
   },
   async 'ענה, הוצא, וחזר אחרי החשיפה'() {
@@ -136,7 +105,7 @@ const T = {
     const out = async p => { if (!await h.locator('.manage details[open]').count()) await h.click('summary:has-text("המשתתפים")'); await tap(h, `[aria-label="הוצאת ${p.n} מהמשחק"]`); await tap(h, '[data-act=kick]'); await has(p, 'הוציאו אותך'); };
     const re = async p => { await p.click('[data-act=rejoin]'); await p.click('button:has-text("נכנסים")'); };
     await mark(h, 'תמר'); await next(h); await has(i, 'בכל בית'); await ans(c, 'שטיח'); await ans(i, 'השטיח'); await ans(h, 'מזגן'); await out(c);
-    await reveal(h); await pts(i, 5); assert(!(await live(h, 'ans')).includes('Christopher')); await sleep(4300); await re(c); await pts(c, 3); await pts(i, 3); assert((await live(c, 'mine')).includes('מצוי. גם אמא'));
+    await reveal(h); await pts(i, 5); assert(!(await live(h, 'ans')).includes('Christopher')); await sleep(4300); await re(c); await pts(c, 3); await pts(i, 3); assert((await live(c, 'mine')).includes('מצוי. אותה תשובה כמו אמא'));
     // שאלה אחת אחר כך, וגם ניחוש נכון שחוזר אחרי שהתשובה הסודית כבר על המסך. מי שלא ענה לפני שהוצא לא מקבל כלום
     await next(h); await has(c, 'חטיף'); await ans(c, 'במבה'); await out(c); await out(i); await reveal(h); await next(h); await has(h, 'לוח התוצאות'); await next(h); await has(h, 'מאפיין'); await re(c); await re(i); await pts(c, 8); await pts(i, 3);
     await has(c, 'ענו 0 מתוך 4'); await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await ans(c, 'צחוק'); await ans(i, 'עקשנות'); await out(c);
@@ -172,9 +141,4 @@ const T = {
     await h.goto('about:blank'); await h.goto(id); await has(i, 'מזגן'); await has(a, 'שטיח');                                      // המנחה חזר לקישור הישן: ממשיכים
   },
 };
-(async () => {
-  const srv = spawn('node', [__dirname + '/broker.mjs'], { stdio: 'inherit' }); await sleep(1200);
-  b = await chromium.launch(); let bad = 0; const only = process.argv[2];
-  await Promise.all(Object.entries(T).filter(([n]) => !only || n.includes(only)).map(([n, f]) => f().then(() => console.log('ok', n), e => { bad++; console.error('FAIL', n, e.message); })));
-  console.log('errors', errs); await b.close(); srv.kill(); process.exit(bad || errs.length ? 1 : 0);
-})();
+run(T);

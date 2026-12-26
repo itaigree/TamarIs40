@@ -50,5 +50,5 @@ const palm = (() => {
   return `<svg class="palm" viewBox="0 0 400 330" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
 ${frond(34, -44, 64, 250, 60, 66, deep)}${frond(50, -40, 8, 330, 150, 76, deep)}${frond(20, -30, 100, 230, 40, 58, deep)}
 ${bunch(40, -30, 122, 44, 50, 204, 11)}
-${frond(40, -46, 26, 290, 140, 74, mid)}${frond(60, -50, -6, 350, 120, 72, lite)}${frond(6, -30, 80, 200, 40, 60, mid)}</svg>`;
+<g class="low">${frond(40, -46, 26, 290, 140, 74, mid)}</g>${frond(60, -50, -6, 350, 120, 72, lite)}${frond(6, -30, 80, 200, 40, 60, mid)}</svg>`;
 })();
