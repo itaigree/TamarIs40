@@ -608,7 +608,7 @@ const LIVE = {
 
 /* נגיעה נחשבת רק אם מה שהיא עושה כבר היה על המסך 0.7 שנייה לפני הלחיצה. כך נגיעה כפולה לא מדלגת על
    מסך, לא מאשרת שאלה שלא נקראה, ולא פוגעת בתשובה או בשם אחרים כי הרשימה זזה */
-const seen = {}, GUARD = { next: 'bar', back: 'bar', skip: 'skip', pick: 'list', merge: 'tools', split: 'tools', yes: 'tools', no: 'tools', bad: 'tools', match: 'tools', crown: 'people', x: 'people', keep: 'people', kick: 'people', move: 'people', offer: 'offer', names: 'offer', addsec: 'bar', orig: 'orig', edit: 'edit', cancel: 'edit' }; // edit: נגיעה כפולה על השליחה לא פותחת את התשובה מחדש
+const seen = {}, GUARD = { next: 'bar', back: 'bar', skip: 'skip', pick: 'list', merge: 'tools', split: 'tools', yes: 'tools', no: 'tools', bad: 'tools', match: 'tools', crown: 'people', x: 'people', keep: 'people', kick: 'people', move: 'people', offer: 'offer', names: 'offer', addsec: 'bar', orig: 'orig', edit: 'edit', cancel: 'edit', rename: 'name', unname: 'name' }; // edit, name: נגיעה כפולה על השליחה או על השמירה לא פותחת את השדה מחדש
 let press = 0, pressT = 0, order = '', moves = 0, keys = false; // keys: הפעולה האחרונה הייתה במקלדת
 const saw = (k, v, sure) => { // כשהשאלה "בכל זאת?" יורדת מהמסך לא סופרים מחדש: הנגיעה הבאה בטוחה
   const e = seen[k] ||= {};
@@ -677,7 +677,7 @@ function paint() {
   }
   fill(app); if (redrawn && naming) aim = () => nameFocus(f.id === 'rn' ? f.selectionStart : undefined); // סומנה ככלת יום ההולדת בזמן שהיא כותבת שם
   if (!first) land(f, moved, redrawn); speak(first, moved);
-  saw('orig', curKey + !!undoQs); saw('edit', curKey);
+  saw('orig', curKey + !!undoQs); saw('edit', curKey); saw('name', naming);
   const n = app.querySelector('[data-live=mine] b'); // הנקודות השתנו על המסך (איחוד, הפרדה, פסילה, תשובה שהתעכבה): המספר זז פעם אחת
   if (n) { if (shown && shown !== n.textContent) n.className = 'moved'; shown = n.textContent; }
   const bar = app.querySelector('.host'); if (bar !== curBar) { bars.disconnect(); [netBar, curBar = bar].forEach(b => b && bars.observe(b)); pad(); }
@@ -817,7 +817,7 @@ const FORM = {
     err = ''; me = { id: rnd(8), name, j: Date.now(), t: 0, g: S?.g, ans: {} }; Net.sub(me.id); sendMe(true); paint();
   },
   rename() {
-    const name = nameIn('rn'); if (!name || taken('rn', name)) return;
+    const name = nameIn('rn'); if (!name || name === me.name && !ready('name') || taken('rn', name)) return;
     if (name !== me.name) { me.name = name; sendMe(true); } ACT.unname();
   },
   answer() { const a = val('ans'), was = me.ans[S.q]; if (!a) return lack('ans', was); if (a === was && !ready('edit')) return; me.ans[S.q] = a; if (dr.g === S.g) delete dr.ans[S.q]; edit = false; mailed = true; document.activeElement?.blur(); sendMe(true); paint(); },
