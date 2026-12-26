@@ -2,15 +2,21 @@
 :root{color-scheme:light;--leaf:#143d2b;--leaf-2:#2b6a46;--sage:#e6efdf;--line:#cbd9c3;--ink:#13261b;--mute:#4b6153;--amber:#c4661f;--ripe:#5e1a14;--gut:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* רק לקורא מסך */
 html,body{margin:0;min-height:100%}
+body{display:flex;flex-direction:column;min-height:100dvh}
+html{scroll-padding:var(--top,0px) 0 var(--bar,0px)}
+.host *{scroll-margin-bottom:calc(-1*var(--bar,0px))} /* מה שבתוך הסרגל לא גולל את הדף */
 body{background:#fff;color:var(--ink);font:500 18px/1.5 Assistant,system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-#app{max-width:560px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;gap:22px;padding:0 var(--gut) calc(26px + env(safe-area-inset-bottom))}
+#app{max-width:560px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column;gap:22px;padding:0 var(--gut) calc(26px + env(safe-area-inset-bottom))}
 h1,h2,h3,p,ul{margin:0;padding:0}
 h1,h2,h3,.q,.round,.sent b,.a strong,.mine b,.rank b,.rank em,.key b,.key strong,.podium strong{font-family:'David Libre',David,serif;font-weight:700}
-h2{font-size:42px;line-height:1.05}
-h3{font-size:23px;line-height:1.2}
+h1{font-size:42px;line-height:1.05}
+h2,h3{font-size:23px;line-height:1.2}
 .lead{font-size:19px}
 .soft{color:var(--mute)}
+.note{margin-top:-8px;font-size:16px}
+.prev,.q{overflow-wrap:anywhere}
 .grow{flex:1}
 
 /* פתיחה: עץ התמר נכנס מלמעלה, הכותרת בפינה הפנויה */
@@ -22,11 +28,18 @@ h3{font-size:23px;line-height:1.2}
 .logo s{text-decoration-thickness:3px;text-decoration-color:var(--amber)}
 .logo .sub{font-size:19px;margin-top:9px}
 .hero.mini{aspect-ratio:400/400}.hero.mini .logo h1{font-size:84px}
-.hero.end{aspect-ratio:400/336}
+.hero.end{aspect-ratio:400/336}.hero.end .logo h1{font-size:42px;line-height:1.05;letter-spacing:0}
+/* בדף הבית הטופס צריך להיכנס למסך הראשון: מהעץ רואים את הקצה התחתון, בלי הכף שיורדת אל הכותרת */
+.hero.home{aspect-ratio:auto;height:clamp(206px,31svh,300px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
+.hero.home .palm{inset:auto 0 calc(176px - .4*min(100vw,560px))}
+/* בדף הכניסה, כשאין משחק בקישור: ההודעה נכנסת מלמטה והעץ עולה, והשדה והכפתור נשארים במקום */
+.lift{display:flex;flex-direction:column;justify-content:flex-end;height:calc(1.12*min(100vw,560px))}.lift .hero{flex:none}
+[data-live=nogame]{text-wrap:balance}[data-live=nogame]:not(:empty){padding-top:22px}
 
 /* שדה ירוק מלא: השאלה, הכותרת */
 .band{background:var(--leaf);color:#fff;margin:0 calc(var(--gut)*-1);padding:calc(18px + env(safe-area-inset-top)) var(--gut) 28px;display:grid;gap:12px;box-shadow:0 0 0 100vmax var(--leaf);clip-path:inset(0 -100vmax)}
 .band .soft{color:#cfe0c9}
+.band h1{overflow-wrap:anywhere}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;color:#cfe0c9}
 .top .me{color:#fff;font-weight:700}
 .round{color:#eab63a;font-size:23px;line-height:1.1;margin-top:10px}
@@ -45,19 +58,30 @@ button.alt{background:var(--sage);color:var(--leaf)}
 button.line{background:none;color:var(--leaf);box-shadow:inset 0 0 0 1.500px var(--leaf);font-size:17px;min-height:48px;padding:10px 14px}
 button.line:active{background:var(--sage)}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+[tabindex="-1"]:focus{outline:0} /* כותרת או תשובה שנשלחה: המיקוד בא לכאן לבד */
 label{display:grid;gap:7px;font-weight:700}
-input[type=text],select{font:700 26px/1.25 'David Libre',David,serif;width:100%;border:0;border-bottom:2.500px solid var(--leaf);border-radius:6px 6px 0 0;padding:14px 14px 11px;background:var(--sage);color:var(--ink);-webkit-appearance:none;appearance:none}
-input[type=text]:focus{outline:0;border-color:var(--amber);box-shadow:0 2px 0 var(--amber)}
+input[type=text],select,textarea{display:block;font:700 26px/1.25 'David Libre',David,serif;width:100%;border:0;border-bottom:2.500px solid var(--leaf);border-radius:6px 6px 0 0;padding:14px 14px 11px;background:var(--sage);color:var(--ink);-webkit-appearance:none;appearance:none}
+input[type=text]:focus,textarea:focus{outline:0;border-color:var(--amber);box-shadow:0 2px 0 var(--amber)}
+::placeholder{color:var(--mute);opacity:1}
+textarea{resize:none;field-sizing:content;overflow-wrap:anywhere}
+select{background:var(--sage) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23143d2b' stroke-width='2.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat left 16px center/16px;cursor:pointer}
 form,.stack{display:grid;gap:16px}
 .check{display:flex;align-items:center;gap:12px;padding:6px 0;cursor:pointer;min-height:44px}
 .check input{width:26px;height:26px;flex:none;accent-color:var(--ripe)}
 details{border-block:1px solid var(--line)}
+details+details{border-top:0}
 details+button{margin-top:0}
 summary{padding:13px 0;font-weight:700;cursor:pointer;min-height:44px}
 details .stack{padding:2px 0 20px}
-details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;padding:11px 12px}
+details select,textarea{font:500 17px/1.4 Assistant,sans-serif;padding:11px 12px}
+details select{padding-inline-end:44px}
+.qn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px;align-items:start}
+.qn b{font:700 27px/1 'David Libre',David,serif;color:var(--mute);padding-top:15px}
+.qn textarea{min-height:calc(2.8em + 25px)}
+.saved :not(:empty)+span{display:none}
 .err{color:#9c1c10;font-weight:700}
-#late:empty{margin-top:-16px}
+.note:empty,[data-live=err]:empty,[data-live=lost]:empty,[data-live=noqs]:empty,[data-live=orig]:empty,[data-live=again]:empty,[data-live=who]:empty,[data-live=card]:empty,[data-live=tools]:empty{display:none}
+#late:empty{margin-top:-16px}.ripe #late:empty{margin-top:-14px}
 
 /* מקרא הניקוד */
 .key{list-style:none;border-top:1px solid var(--line)}
@@ -67,9 +91,9 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 .key b{font-size:40px;line-height:1;padding-top:5px}
 
 /* הזמנה ומשתתפים */
-.invite{display:grid;gap:18px}
-.qr{width:min(230px,62vw);margin:auto}.qr svg{display:block;width:100%;height:auto}.qr path{fill:var(--leaf)}
-.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.invite{display:grid;gap:12px}details .invite{padding:6px 0 20px}
+.qr{width:min(230px,62vw);margin:auto;margin-bottom:8px}.qr svg{display:block;width:100%;height:auto}.qr path{fill:var(--leaf)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}.pair{flex-wrap:nowrap}.pair .line{flex:none;width:auto}
 .people{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--sage);font-weight:700;border-radius:6px;padding:7px 13px;display:inline-flex;align-items:center;gap:6px;line-height:1.25;overflow-wrap:anywhere}
 .chip.pick{padding:0;gap:0}
@@ -78,6 +102,7 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 .chip button:disabled{cursor:default}
 .chip button:focus-visible{outline:3px solid var(--amber)}
 .chip.bd{background:var(--ripe);color:#fff}.chip.bd .x{color:#f0d3c4;border-color:#8a4a40}
+.tip.long{flex-wrap:wrap}.tip.long span{flex-basis:100%;overflow-wrap:anywhere}
 .people .tip{flex:1 0 100%;background:var(--sage);border-radius:6px;padding:6px 13px;padding-inline-end:6px;overflow-wrap:anywhere}
 .manage{margin-top:auto;padding-top:18px;display:grid;gap:14px}.manage+.host{margin-top:0}
 .manage details .stack{padding-bottom:16px}
@@ -91,9 +116,10 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 .guess .sprig{height:52px;width:44px}
 @media(max-width:350px){.guess{grid-template-columns:none;padding-block:8px;font-size:16px;line-height:1.3}.guess .sprig{display:none}.band+[data-live=guess]{position:relative;margin-top:-32px}}
 .ripe .soft{color:#f0d3c4}
-.ripe button{background:#fff;color:var(--ripe)}
+.ripe button{background:#fff;color:var(--ripe)}.ripe button.line{background:none;color:#fff;box-shadow:inset 0 0 0 1.500px #fff}
+.ripe .err{color:#ffd9cc}.ripe input:focus{outline:3px solid #fff;outline-offset:3px}.ripe :focus-visible{outline-color:#fff}
 .ripe input[type=text]{background:#fff;border-color:#e0a93c}
-.ripe .q{font-size:36px}
+.ripe .q{font-size:36px}.ripe .q.sm{font-size:28px}
 
 /* תשובה שנשלחה */
 .sent{border-block:1px solid var(--line);padding:20px 0;display:grid;gap:6px}
@@ -101,17 +127,19 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 .sent b{font-size:40px;line-height:1.1;overflow-wrap:anywhere}
 
 /* חשיפה */
-.mine{display:flex;align-items:center;gap:13px;line-height:1.3;font-size:19px;font-weight:700}
+.mine{display:flex;flex-wrap:wrap;align-items:center;gap:13px;line-height:1.3;font-size:19px;font-weight:700}
 .mine .sprig{height:62px;width:54px;flex:none}
-.mine span{text-wrap:balance}
+.mine span{flex:1;text-wrap:balance;overflow-wrap:anywhere}.mine small{flex:1 0 100%;font-size:17px;font-weight:500;color:var(--mute);overflow-wrap:anywhere}
 .mine b{font-size:60px;line-height:.8;padding-top:9px;flex:none}
+.mine .moved{animation:moved .6s cubic-bezier(.16,1,.3,1)}
+@keyframes moved{from{transform:translateY(-16px) scale(1.35)}}
 .sprig{display:block;overflow:visible}
 .sprig.off{filter:grayscale(1);opacity:.45}
 .ans{display:grid;gap:26px}
-.lv h3{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2.500px solid var(--ink);font-size:28px}
-.lv h3 .sprig{height:40px;width:34px;flex:none}
-.lv h3 span{flex:1;padding-top:3px}
-.lv h3 b{font:700 16px/1.2 Assistant,sans-serif}
+.lv :is(h2,h3){display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2.500px solid var(--ink);font-size:28px}
+.lv :is(h2,h3) .sprig{height:40px;width:34px;flex:none}
+.lv :is(h2,h3) span{flex:1;padding-top:3px}
+.lv :is(h2,h3) b{font:700 16px/1.2 Assistant,sans-serif}
 .a{all:unset;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;padding:11px 0 10px;border-bottom:1px solid var(--line);line-height:1.3}
 button.a{cursor:pointer;min-height:52px}
 button.a:active{background:none}
@@ -126,10 +154,25 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 /* סרגל המנחה */
 .host{position:sticky;bottom:0;margin:auto calc(var(--gut)*-1) calc(-26px - env(safe-area-inset-bottom));padding:14px var(--gut) calc(16px + env(safe-area-inset-bottom));background:var(--sage);display:grid;gap:11px;box-shadow:0 0 0 100vmax var(--sage);clip-path:inset(0 -100vmax)}
 .host .soft{font-size:16px;line-height:1.35}
+.host input[type=text]{background:#fff}
+[data-live=secstat]{min-height:44px;display:grid;align-items:center}
 .host button.sure{background:var(--ripe)}.host button.sure:active{background:#7a251b}
 .tip{display:flex;align-items:center;gap:9px;font-size:16px;line-height:1.3}
 .host .people{max-height:40vh;overflow:auto;margin-top:9px}.host .chip{background:#fff}.host .chip.on{background:var(--leaf);color:#fff}
 .tip span{flex:1}.tip button{width:auto;min-height:44px;padding:8px 15px;font-size:16px;flex:none}
+
+/* במסך נמוך גם כפתור השליחה של המנחה נכנס מעל הסרגל, בכל שאלה */
+@media(max-height:680px){
+.host{padding-top:9px;padding-bottom:calc(11px + env(safe-area-inset-bottom));gap:7px}.host [data-live=next]{min-height:52px}
+.now{padding-top:calc(13px + env(safe-area-inset-top));padding-bottom:22px}.now .round{margin-top:4px}
+.guess{padding-block:8px}.guess .sprig{height:42px}
+}
+@media(max-width:350px) and (max-height:620px){
+.now{padding-top:calc(11px + env(safe-area-inset-top));padding-bottom:20px;gap:8px}.now .round{margin-top:0}.now .q{font-size:29px}
+.now~.time svg{height:30px}.now~form{gap:10px;margin-top:-12px}.now~.ripe #late:empty{margin-top:-10px}.now~form label{gap:4px}.now~form button{min-height:52px}
+}
+/* דף מוגדל מאוד: הסרגל היה ממלא את כל המסך, אז הוא נגלל עם הדף */
+@media(max-height:300px){html{scroll-padding-bottom:0}.host{position:static}.host *{scroll-margin-bottom:0}}
 
 [data-live=quiet]{font-weight:700;margin-top:4px}
 
@@ -139,16 +182,23 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 .rank em{font-style:normal;font-size:27px;color:var(--mute);line-height:1;padding-top:5px}
 .rank b{font-size:32px;line-height:1;padding-top:5px}
 .rank i{display:block;height:5px;background:var(--amber);border-radius:3px;margin-top:4px}
-.rank li.me{font-weight:700}.rank li.me span::after{content:none}
-.rank li.me em{color:var(--ink)}.rank li.me i{background:var(--ripe)}
-.podium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px}
-.podium div{display:grid;gap:1px;align-content:start;border-top:2.500px solid var(--ink);padding-top:10px}
+.rank .me,.podium .me{background:var(--sage)}
+.rank .me{margin-inline:-12px;padding-inline:12px;border-radius:6px;border-color:transparent;font-weight:700}
+.rank .me em{color:var(--ink)}.rank .me i{background:var(--ripe)}
+.me small{display:inline-block;font:700 16px/1.2 Assistant,sans-serif;border:1.500px solid;border-radius:5px;padding:1px 7px;vertical-align:middle;white-space:nowrap}
+/* כל מקום ברוחב שהשמות שלו צריכים, ומילה בשם לא נשברת */
+.podium{display:flex;flex-wrap:wrap;gap:18px 20px}
+.podium div{flex:1 1 130px;min-width:min-content;border-top:2.500px solid var(--ink);padding-top:10px}
+.podium ul{list-style:none;margin-block:4px}.podium li+li{margin-top:4px}
 .podium em{font-style:normal;color:var(--mute)}
-.podium strong{font-size:33px;line-height:1.1;overflow-wrap:anywhere}
-.podium .g1{grid-column:1/-1;background:var(--ripe);color:#fff;border:0;margin:0 calc(var(--gut)*-1);padding:20px var(--gut) 22px}
-.podium .g1 em{color:#f0d3c4}.podium .g1 strong{font-size:68px;line-height:1}
-.net{position:fixed;inset-inline:0;top:0;z-index:9;background:#eab63a;color:var(--ink);font-weight:700;font-size:16px;text-align:center;padding:calc(7px + env(safe-area-inset-top)) 14px 7px}
+.podium strong{font-size:min(var(--f),calc((min(100vw,560px) - 2*var(--gut))/var(--w)*.99));line-height:1.1;overflow-wrap:break-word}
+.podium .g1{flex:1 0 calc(100% + 2*var(--gut));background:var(--ripe);color:#fff;border:0;margin:0 calc(var(--gut)*-1);padding:20px var(--gut) 22px}
+.podium .me{margin-inline:-8px;padding:3px 8px;border-radius:6px}
+.podium .g1 em{color:#f0d3c4}.podium .g1 .me{background:none;padding-block:0}
+.net{position:sticky;top:0;z-index:9;background:#eab63a;color:var(--ink);font-weight:700;font-size:16px;text-align:center;padding:calc(7px + env(safe-area-inset-top)) 14px 7px}
 .conf{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .conf svg{position:absolute;top:-50px;width:24px;height:38px;animation:fall cubic-bezier(.4,0,.9,.7) forwards}
 @keyframes fall{to{transform:translateY(115vh) rotate(var(--r))}}
-@media(prefers-reduced-motion:reduce){.pop .a{animation:none}.conf{display:none}.time svg{transition:none}}
+@media(prefers-reduced-motion:reduce){.pop .a,.mine .moved{animation:none}.conf{display:none}.time svg{transition:none}}
+/* בצבעים של המערכת הרקעים יורדים, אז מה שנבחר נצבע בצבע הבחירה שלה */
+@media(forced-colors:active){:is(.a,.chip,.host .chip):is(.on,.bd){forced-color-adjust:none;background:Highlight;color:HighlightText}:is(.a,.chip):is(.on,.bd) *{color:inherit}}

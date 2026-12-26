@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "python3 build.py",
-    "test": "node test/game.cjs && node test/slips.cjs"
+    "test": "node test/game.cjs && node test/slips.cjs && node test/screens.cjs"
   },
   "dependencies": {
     "@fontsource/assistant": "^5.3.1",
