@@ -48,7 +48,7 @@ h3{font-size:23px;line-height:1.2}
 .hero.mini{aspect-ratio:400/400}.hero.mini .logo h1{font-size:84px}
 .hero.end{aspect-ratio:400/336}
 /* בדף הבית הטופס צריך להיכנס למסך הראשון: מהעץ רואים את הקצה התחתון, בלי הכף שיורדת אל הכותרת */
-.hero.home{aspect-ratio:auto;height:max(31svh,206px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
+.hero.home{aspect-ratio:auto;height:clamp(206px,31svh,300px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
 .hero.home .palm{inset:auto 0 calc(176px - .4*min(100vw,560px))}
 
 /* שדה ירוק מלא: השאלה, הכותרת */
@@ -3351,7 +3351,7 @@ const FORM = {
   answer() { const a = val('ans'), was = me.ans[S.q]; if (!a) return lack('ans', was); if (a === was && !ready('edit')) return; me.ans[S.q] = a; if (dr.g === S.g) delete dr.ans[S.q]; edit = false; document.activeElement?.blur(); sendMe(true); paint(); },
   secret() {
     const a = val('sec'), was = secOf(me); if (!a) return lack('sec', was); if (edit && a === was && !ready('edit')) return;
-    me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; edit = false; app.querySelector('[data-form=secret] button').focus({ preventScroll: true }); sendMe(true); paint(); // המקלדת נסגרת, והמיקוד נשאר על הכפתור
+    me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; edit = false; app.querySelector('[data-form=secret] button').focus(); sendMe(true); paint(); // המקלדת נסגרת, והמיקוד נשאר על הכפתור
   },
   typed() {
     if (!ready('bar')) return;

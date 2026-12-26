@@ -768,7 +768,7 @@ const FORM = {
   answer() { const a = val('ans'), was = me.ans[S.q]; if (!a) return lack('ans', was); if (a === was && !ready('edit')) return; me.ans[S.q] = a; if (dr.g === S.g) delete dr.ans[S.q]; edit = false; document.activeElement?.blur(); sendMe(true); paint(); },
   secret() {
     const a = val('sec'), was = secOf(me); if (!a) return lack('sec', was); if (edit && a === was && !ready('edit')) return;
-    me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; edit = false; app.querySelector('[data-form=secret] button').focus({ preventScroll: true }); sendMe(true); paint(); // המקלדת נסגרת, והמיקוד נשאר על הכפתור
+    me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; edit = false; app.querySelector('[data-form=secret] button').focus(); sendMe(true); paint(); // המקלדת נסגרת, והמיקוד נשאר על הכפתור
   },
   typed() {
     if (!ready('bar')) return;

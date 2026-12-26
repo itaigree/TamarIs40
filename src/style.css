@@ -29,7 +29,7 @@ h3{font-size:23px;line-height:1.2}
 .hero.mini{aspect-ratio:400/400}.hero.mini .logo h1{font-size:84px}
 .hero.end{aspect-ratio:400/336}
 /* בדף הבית הטופס צריך להיכנס למסך הראשון: מהעץ רואים את הקצה התחתון, בלי הכף שיורדת אל הכותרת */
-.hero.home{aspect-ratio:auto;height:max(31svh,206px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
+.hero.home{aspect-ratio:auto;height:clamp(206px,31svh,300px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
 .hero.home .palm{inset:auto 0 calc(176px - .4*min(100vw,560px))}
 
 /* שדה ירוק מלא: השאלה, הכותרת */
