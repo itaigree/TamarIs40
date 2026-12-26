@@ -89,6 +89,7 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 [data-live=guess]:empty,[data-live=shut]:empty{display:none}
 .guess{grid-template-columns:auto minmax(0,1fr);align-items:center;padding-block:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
 .guess .sprig{height:52px;width:44px}
+@media(max-width:350px){.guess{grid-template-columns:none;padding-block:8px;font-size:16px;line-height:1.3}.guess .sprig{display:none}.band+[data-live=guess]{position:relative;margin-top:-32px}}
 .ripe .soft{color:#f0d3c4}
 .ripe button{background:#fff;color:var(--ripe)}
 .ripe input[type=text]{background:#fff;border-color:#e0a93c}

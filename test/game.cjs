@@ -14,13 +14,13 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  await has(host,'מצטרפים'); const link=host.url(); 
  const P=[]; for(const n of['תמר','אמא','אבא','דני','רותי']){const p=await phone(n,link);await p.waitForSelector('#jn');if(n==='תמר'){await sleep(300);await shot(p,'02-join')}await p.fill('#jn',n);await p.click('button:has-text("נכנסים")');await has(p,n+', נכנסת');P.push(p)}
  const [noa,ima,aba,dani,ruti]=P;
- const nx=async(h=host)=>{await sleep(750);await h.click('[data-act=next]')}; // המשחק מתעלם מנגיעה על כפתור שהתחלף לפני פחות מ-0.7 שנייה
+ const tap=async(sel,h=host)=>{await sleep(750);await h.click(sel)},nx=(h=host)=>tap('[data-act=next]',h); // המשחק מתעלם מנגיעה על כפתור שהתחלף לפני פחות מ-0.7 שנייה
  // שם כפול
  const dup=await phone('dup',link); await dup.waitForSelector('#jn'); await sleep(500); await dup.fill('#jn','דני'); await dup.click('button:has-text("נכנסים")'); await has(dup,'כבר יש במשחק'); await dup.context().close();
  // המנחה מסמן מי כלת יום ההולדת: קודם טעות, ואז תיקון
  await nx(); await has(host,'להתחיל בלי לסמן'); await shot(host,'03a-unmarked');
- await host.click('.chip button:has-text("אמא")'); await has(ima,'שאלה סודית'); await ima.fill('#sec','טעות'); await ima.click('button:has-text("בסוד")'); await has(host,'אמא כבר כתבה');
- await host.click('.chip button:has-text("תמר")'); await has(noa,'שאלה סודית'); await has(host,'ועוד לא ענתה'); await sleep(200); assert(!(await txt(ima)).includes('שאלה סודית'));
+ await tap('.chip button:has-text("אמא")'); await has(ima,'שאלה סודית'); await ima.fill('#sec','טעות'); await ima.click('button:has-text("בסוד")'); await has(host,'אמא כבר כתבה');
+ await tap('.chip button:has-text("תמר")'); await has(noa,'שאלה סודית'); await has(host,'ועוד לא ענתה'); await sleep(200); assert(!(await txt(ima)).includes('שאלה סודית'));
  await noa.fill('#sec','הצחוק שלה'); await noa.click('button:has-text("בסוד")'); await has(noa,'נשמרה'); await shot(noa,'03-secret');
  await has(host,'כבר כתבה'); await shot(host,'04-lobby');
  const ans=async(p,t)=>{await p.fill('#ans',t);await p.click('button:has-text("שליחה")');await has(p,'התקבלה')};
@@ -37,8 +37,8 @@ const sleep=t=>new Promise(r=>setTimeout(r,t));
  await nx(); await has(ima,'חטיף'); await ans(host,'במבה'); await ans(ima,'במבה'); await ans(aba,'ביסלי'); await ans(noa,'ביסלי גריל'); await ans(dani,'אפרופו'); await ans(ruti,'צ׳יטוס');
  await nx(); await has(host,'אותו דבר?'); await sleep(750); await shot(host,'10-suggest'); await exp([[host,4],[ima,4],[aba,6],[noa,10],[dani,10],[ruti,5]]);
  await host.click('[data-act=yes]'); await exp([[aba,4],[noa,8]]);
- await host.click('.a:has-text("ביסלי")'); await shot(host,'11-select'); await host.click('[data-act=split]'); await exp([[aba,6],[noa,10]]);
- await host.click('.a:has-text("אפרופו")'); await host.click('[data-act=bad]'); await exp([[dani,5]]);
+ await tap('.a:has-text("ביסלי")'); await shot(host,'11-select'); await tap('[data-act=split]'); await exp([[aba,6],[noa,10]]);
+ await tap('.a:has-text("אפרופו")'); await tap('[data-act=bad]'); await exp([[dani,5]]);
  await nx(); await has(ima,'שנות ה-90');
  // רענון טלפונים באמצע שאלה
  await ans(ima,'קרובים קרובים'); await ima.reload(); await has(ima,'התקבלה'); await host.reload(); await has(host,'מחכים ל'); await ans(host,'זהו זה'); await ans(aba,'זהו זה'); await ans(noa,'זהו זה'); await ans(dani,'ריץ רץ'); await ans(ruti,'רמזור');

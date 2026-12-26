@@ -27,9 +27,10 @@ async function open(secs) { // מנחה. secs: שעון קצר מאלה שבתפ
 }
 async function join(h, n, o) { const p = await phone(n, h.id, o); await p.waitForSelector('#jn'); await sleep(400); await p.fill('#jn', n); await p.click('button:has-text("נכנסים")'); await has(p, 'נכנסת'); return p; }
 const ans = async (p, t) => { await p.fill('#ans', t); await p.click('button:has-text("שליחה")'); await has(p, 'התקבלה'); };
-const next = async h => { await sleep(750); await h.click('[data-act=next]'); };              // נגיעה אחת, אחרי שקוראים את הכפתור
+const tap = async (h, sel) => { await sleep(750); await h.click(sel); };                        // נגיעה אחת, אחרי שקוראים את הכפתור
+const next = h => tap(h, '[data-act=next]');
 const reveal = async h => { await next(h); if ((await live(h, 'next').catch(() => '')).includes('בכל זאת')) await next(h); };
-const mark = (h, n) => h.click(`[data-act=crown]:has-text("${n}")`);
+const mark = (h, n) => tap(h, `[data-act=crown]:has-text("${n}")`);
 
 const T = {
   async 'מה שנכתב ולא נשלח'() {
@@ -56,12 +57,16 @@ const T = {
     const h = await open(), P = await Promise.all(['תמר', 'אמא', 'אבא'].map(n => join(h, n))), [t, i, a] = P, says = 'בדיוק מה שתמר כתבה יקבל 10 נקודות';
     await next(h); await next(h);
     for (const q of ['בכל בית', 'חטיף']) { await has(i, q); assert(!(await i.innerText('#app')).includes('מנחשים')); await reveal(h); await next(h); if (q === 'חטיף') await next(h); }
-    await has(i, 'מאפיין'); assert(!(await i.innerText('#app')).includes('מנחשים'));                       // אף אחת לא מסומנת: אין מה להבטיח
+    for (const p of [h, ...P]) await has(p, says);                                                           // גם כשאף אחת לא מסומנת: המנחה יקליד בשמה, וזה שווה 10
     await i.locator('#ans').pressSequentially('הצ'); await h.click('summary:has-text("המשתתפים")'); await mark(h, 'תמר');
-    for (const p of [h, i, a]) await has(p, says); await has(t, 'שאלה סודית'); assert(!(await t.innerText('#app')).includes('מנחשים'));
-    assert.equal(await i.evaluate(() => document.activeElement.id + document.activeElement.value), 'ansהצ');   // הפס מופיע בלי לקטוע הקלדה
+    await has(t, 'שאלה סודית'); assert(!(await t.innerText('#app')).includes('מנחשים')); for (const p of [h, i, a]) await has(p, says);
+    assert.equal(await i.evaluate(() => document.activeElement.id + document.activeElement.value), 'ansהצ');   // הסימון לא קוטע הקלדה
     await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await ans(i, 'הצחוק'); await ans(a, 'צחוק!'); await ans(h, 'עקשנות');
     await next(h); await next(h); await pts(i, 10); await pts(a, 10); await pts(h, 5); await pts(t, 0);      // גם כששניים ניחשו, כל אחד מקבל 10
+    // משחק שלם בלי סימון: מי שניחש יודע מראש, ומקבל 10
+    await next(h); await tap(h, '[data-act=ng]'); await h.click('[data-act=again]'); await has(i, 'נכנסת'); await mark(h, 'תמר'); await has(h, 'עוד לא סימנת');
+    await next(h); await next(h); for (const q of ['בכל בית', 'חטיף']) { await has(i, q); await reveal(h); await next(h); } await next(h); await has(i, says); await has(t, says);
+    await ans(i, 'הצחוק'); await reveal(h); await sleep(750); await h.fill('#ts', 'הצחוק'); await h.click('[data-form=typed] button'); await pts(i, 10); await has(i, 'בדיוק מה שתמר כתבה!');
   },
   async 'נגיעה כפולה וחזרה לתשובות'() {
     const h = await open(), P = await Promise.all(['תמר', 'אמא', 'אבא'].map(n => join(h, n))), [t, i, a] = P, says = () => live(h, 'next');
@@ -72,11 +77,12 @@ const T = {
     await ans(a, 'שטיח'); await ans(t, 'וילון'); await sleep(200); assert((await says()).startsWith('דניאל עוד בלי תשובה')); await ans(h, 'מזגן');
     await twice('[data-act=next]'); assert.equal(await says(), 'לשאלה הבאה'); await has(i, 'מצוי');
     // מאחדים ופוסלים, ממשיכים, וחוזרים: הכול כמו שהיה, אצל כולם
-    await sleep(600); await h.click('.a:has-text("מזגן")'); await h.click('.a:has-text("שטיח")'); await h.click('[data-act=merge]'); await h.click('.a:has-text("וילון")'); await h.click('[data-act=bad]');
+    await sleep(600); await h.click('.a:has-text("מזגן")'); await h.click('.a:has-text("שטיח")'); await tap(h, '[data-act=merge]'); await tap(h, '.a:has-text("וילון")');
+    await h.click('[data-act=bad]'); await sleep(200); assert.equal(await h.locator('.a.p0').count(), 0); await tap(h, '[data-act=bad]');   // הכפתור צץ מתחת לאצבע: הנגיעה השנייה לא פוסלת
     await pts(i, 1); await pts(t, 0); const was = await live(h, 'ans');
     await next(h); await has(i, 'חטיף'); await i.fill('#ans', 'במ'); await has(h, 'חזרה לתשובות'); await h.reload(); await has(h, 'חזרה לתשובות'); await sleep(750);
     await h.click('[data-act=back]'); await has(i, 'שכיח'); assert.equal(await live(h, 'ans'), was); assert.equal(await live(i, 'ans'), was);
-    await sleep(750); await h.click('.a:has-text("וילון")'); await h.click('[data-act=bad]'); await pts(t, 5);  // ואפשר עוד לתקן
+    await tap(h, '.a:has-text("וילון")'); await tap(h, '[data-act=bad]'); await pts(t, 5);  // ואפשר עוד לתקן
     await next(h); await has(i, 'חטיף'); assert.equal(await i.inputValue('#ans'), 'במ'); await ans(i, 'במבה');
     await h.waitForFunction(() => !document.getElementById('app').innerText.includes('חזרה לתשובות'));       // מישהו כבר ענה: אין חזרה
     for (const p of [h, t, a]) await ans(p, 'ביסלי'); await twice('[data-act=next]'); assert.equal(await says(), 'ללוח התוצאות');
@@ -86,13 +92,29 @@ const T = {
     assert.equal(await h.locator('#ts').count(), 1); assert(!(await i.innerText('#app')).includes('נשארה סודית'));
     await sleep(500); await h.fill('#ts', 'הצחוק'); await twice('[data-form=typed] button'); assert.equal(await says(), 'לתוצאות הסופיות'); await next(h); await has(i, 'אלופי');
   },
+  async 'נגיעה כפולה על כלים ועל שמות'() {
+    const h = await open(), P = await Promise.all(['תמר', 'אמא', 'אבא', 'דני'].map(n => join(h, n))), [t, i, a, d] = P, bd = () => h.locator('.chip.bd').innerText(), at = () => h.evaluate(() => document.activeElement.dataset.act + ':' + document.activeElement.textContent);
+    await sleep(750); const r = await join(h, 'רותי'); await h.click('[data-act=crown]:has-text("תמר")'); await has(t, 'שאלה סודית');                                     // מי שמצטרף בסוף לא מעכב נגיעה
+    await h.click('[data-act=crown]:has-text("תמר")'); await sleep(200); assert((await bd()).startsWith('תמר'));                          // סימון לא מתבטל בנגיעה השנייה
+    await tap(h, '[aria-label="הוצאת אמא מהמשחק"]'); await h.click('[data-act=crown]:has-text("אבא")'); await sleep(200); assert.equal(await h.locator('[data-act=kick]').count(), 1);
+    await tap(h, '[data-act=kick]'); await h.click('[data-act=crown]:has-text("אבא")'); await h.click('[aria-label="הוצאת דני מהמשחק"]'); await has(i, 'הוציאו אותך');
+    assert((await bd()).startsWith('תמר')); assert.equal(await h.locator('[data-act=kick]').count(), 0); assert(!(await a.innerText('#app')).includes('שאלה סודית')); // השמות זזו, והסימון לא
+    await tap(h, '[aria-label="הוצאת אבא מהמשחק"]'); assert.equal(await at(), 'keep:ביטול'); await i.click('[data-act=rejoin]'); await i.click('button:has-text("נכנסים")'); await has(i, 'נכנסת');
+    await sleep(200); assert.equal(await at(), 'keep:ביטול'); await tap(h, '[data-act=keep]'); assert.equal(await at(), 'x:×');               // הצטרפות באמצע השאלה לא מזיזה את המיקוד
+    // "אותו דבר?" שואל על זוג אחד בכל פעם
+    await next(h); await has(i, 'בכל בית'); await ans(i, 'מזגן'); await ans(a, 'מזגנים'); await ans(d, 'שטיח'); await ans(r, 'שטיח גדול'); await ans(t, 'טלפון'); await ans(h, 'טלפונים');
+    const pair = async () => (await live(h, 'tools')).replace(/\s+/g, ' ');
+    await next(h); await has(h, 'אותו דבר?'); const p1 = await pair(); await sleep(750); await h.click('[data-act=no]'); const p2 = await pair(); assert.notEqual(p2, p1); await h.click('[data-act=no]'); assert.equal(await pair(), p2);
+    await tap(h, '[data-act=yes]'); const p3 = await pair(); assert(p3.includes('אותו דבר?')); await h.click('[data-act=yes]'); await sleep(300); assert.equal(await pair(), p3); assert.equal(await h.locator('.a').count(), 5);
+    await tap(h, '[data-act=yes]'); await h.waitForFunction(() => document.querySelectorAll('.a').length === 4);
+  },
   async 'הוצאה בטעות, וחזרה עם אותו שם'() {
     const h = await open(), P = await Promise.all(['תמר', 'אמא', 'Christopher Wood'].map(n => join(h, n))), [t, i, c] = P;
-    const x = n => h.locator(`[aria-label="הוצאת ${n} מהמשחק"]`), out = async (n, p) => { await x(n).click(); await sleep(750); await h.click('[data-act=kick]'); await has(p, 'הוציאו אותך'); };
+    const x = n => h.locator(`[aria-label="הוצאת ${n} מהמשחק"]`), out = async (n, p) => { await sleep(750); await x(n).click(); await tap(h, '[data-act=kick]'); await has(p, 'הוציאו אותך'); };
     const re = async p => { await p.click('[data-act=rejoin]'); await p.click('button:has-text("נכנסים")'); };                                    // השם כבר כתוב בשדה
     const r = await x('אמא').boundingBox(); assert(r.width >= 44 && r.height >= 44, 'x ' + r.width);
-    await x('אמא').click(); await has(h, 'להוציא את אמא?'); const y = await h.locator('[data-act=kick]').boundingBox(); await h.mouse.click(y.x + 9, y.y + 9); await sleep(300);
-    assert((await live(h, 'count')).startsWith('4')); await h.click('[data-act=keep]'); assert.equal(await h.locator('[data-act=kick]').count(), 0);      // נגיעה מיידית לא מוציאה
+    await sleep(750); await x('אמא').click(); await has(h, 'להוציא את אמא?'); const y = await h.locator('[data-act=kick]').boundingBox(); await h.mouse.click(y.x + 9, y.y + 9); await sleep(300);
+    assert((await live(h, 'count')).startsWith('4')); await tap(h, '[data-act=keep]'); assert.equal(await h.locator('[data-act=kick]').count(), 0);      // נגיעה מיידית לא מוציאה
     await mark(h, 'תמר'); await has(t, 'שאלה סודית'); await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await has(h, 'כבר כתבה');
     await out('תמר', t); await has(h, 'עוד לא סימנת'); await re(t); await has(t, 'נכנסת'); await has(h, 'תמר כבר כתבה');                    // הסימון והסוד חזרו
     await t.waitForFunction(() => document.getElementById('sec')?.value === 'הצחוק');
@@ -109,6 +131,17 @@ const T = {
     await next(h); await pts(i, 8); await next(h); await next(h); await has(t2, 'שאלה סודית'); assert.equal(await t2.inputValue('#sec'), 'הצחוק'); await ans(c, 'הצחוק');
     await reveal(h); await next(h); await pts(c, 20);
   },
+  async 'ענה, הוצא, וחזר אחרי החשיפה'() {
+    const h = await open(), P = await Promise.all(['תמר', 'אמא', 'Christopher Wood'].map(n => join(h, n))), [t, i, c] = P;
+    const out = async p => { if (!await h.locator('.manage details[open]').count()) await h.click('summary:has-text("המשתתפים")'); await tap(h, `[aria-label="הוצאת ${p.n} מהמשחק"]`); await tap(h, '[data-act=kick]'); await has(p, 'הוציאו אותך'); };
+    const re = async p => { await p.click('[data-act=rejoin]'); await p.click('button:has-text("נכנסים")'); };
+    await mark(h, 'תמר'); await next(h); await has(i, 'בכל בית'); await ans(c, 'שטיח'); await ans(i, 'השטיח'); await ans(h, 'מזגן'); await out(c);
+    await reveal(h); await pts(i, 5); assert(!(await live(h, 'ans')).includes('Christopher')); await sleep(4300); await re(c); await pts(c, 3); await pts(i, 3); assert((await live(c, 'mine')).includes('מצוי. גם אמא'));
+    // שאלה אחת אחר כך, וגם ניחוש נכון שחוזר אחרי שהתשובה הסודית כבר על המסך. מי שלא ענה לפני שהוצא לא מקבל כלום
+    await next(h); await has(c, 'חטיף'); await ans(c, 'במבה'); await out(c); await out(i); await reveal(h); await next(h); await has(h, 'לוח התוצאות'); await next(h); await has(h, 'מאפיין'); await re(c); await re(i); await pts(c, 8); await pts(i, 3);
+    await has(c, 'ענו 0 מתוך 4'); await t.fill('#sec', 'הצחוק'); await t.click('button:has-text("בסוד")'); await ans(c, 'צחוק'); await ans(i, 'עקשנות'); await out(c);
+    await reveal(h); await next(h); await has(i, 'אף אחד לא כתב בדיוק את זה'); await sleep(4300); await re(c); await pts(c, 18); await has(i, 'Christopher Wood: 10 נקודות'); await pts(i, 8);
+  },
   async 'מי שהלך, והזמן שנגמר'() {
     const h = await open(4), P = await Promise.all(['תמר', 'אמא', 'סבתא', 'דודה'].map(n => join(h, n))), [t, i, s, d] = P;
     await h.evaluate(() => { window.buzz = 0; navigator.vibrate = () => ++window.buzz; }); await mark(h, 'תמר'); await next(h); await has(i, 'בכל בית');
@@ -117,7 +150,8 @@ const T = {
     await h.click('[data-act=skip]'); await sleep(750); for (const n of ['סבתא', 'דודה']) await h.click(`.host .chip button:has-text("${n}")`);
     await h.click('.host .chip.on:has-text("דודה") button'); await h.click('button:has-text("סגירה")'); await has(h, 'עוד לא ענו: דודה. לא מחכים ל: סבתא.');
     assert.equal(await live(h, 'count'), 'ענו 3 מתוך 4'); await ans(d, 'מזגן'); await has(h, 'כל השאר ענו. לא מחכים ל: סבתא.');
-    await sleep(750); await h.click('[aria-label="לחכות לסבתא"]'); await has(h, 'עוד לא ענו: סבתא'); await sleep(750); await h.click('[aria-label="לא לחכות לסבתא"]');  // ביטול בנגיעה אחת
+    await sleep(750); await h.click('[aria-label="לחכות לסבתא"]'); await has(h, 'עוד לא ענו: סבתא'); await sleep(750); await h.focus('[aria-label="לא לחכות לסבתא"]'); await h.keyboard.press('Enter');  // ביטול בנגיעה אחת
+    await has(h, 'לא מחכים ל: סבתא'); assert.equal(await h.evaluate(() => document.activeElement.ariaLabel), 'לחכות לסבתא');               // והמיקוד נשאר על הכפתור
     await next(h); assert.equal(await live(h, 'next'), 'לשאלה הבאה'); await next(h); await has(i, 'חטיף');
     for (const p of [h, t, i, d]) await ans(p, 'במבה'); await has(h, 'כל השאר ענו, חושפים'); await h.reload(); await has(h, 'כל השאר ענו, חושפים');
     await ans(s, 'ביסלי'); await has(h, 'כולם ענו, חושפים'); assert.equal(await live(h, 'count'), 'ענו 5 מתוך 5'); await next(h); await pts(s, 5);  // ענתה, ושוב מחכים לה

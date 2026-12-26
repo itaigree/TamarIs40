@@ -108,6 +108,7 @@ details input[type=text],details select{font:500 17px/1.4 Assistant,sans-serif;p
 [data-live=guess]:empty,[data-live=shut]:empty{display:none}
 .guess{grid-template-columns:auto minmax(0,1fr);align-items:center;padding-block:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
 .guess .sprig{height:52px;width:44px}
+@media(max-width:350px){.guess{grid-template-columns:none;padding-block:8px;font-size:16px;line-height:1.3}.guess .sprig{display:none}.band+[data-live=guess]{position:relative;margin-top:-32px}}
 .ripe .soft{color:#f0d3c4}
 .ripe button{background:#fff;color:var(--ripe)}
 .ripe input[type=text]{background:#fff;border-color:#e0a93c}
@@ -2713,24 +2714,29 @@ function gotDoc(d) {
   // תשובה שיצאה עם החשיפה והתעכבה בדרך, גם אם המנחה כבר המשיך הלאה
   const q = closed(), R = S.A[q];
   if (R && Math.abs(Date.now() - S.shown) < 4000 && d.ans[q] && !S.out.includes(d.id) && !(isBd(d.id) && q === lastQ()) && !R.some(r => r[0] === d.id)) {
-    const n = norm(d.ans[q]), k = R.find(r => norm(r[1]) === n)?.[2];
-    R.push([d.id, d.ans[q], k ?? n]); S.away = (S.away || []).filter(i => i !== d.id);
-    if (k == null && q === lastQ() && S.sec && norm(S.sec) === n) S.match = n;
+    addRow(q, d.id, d.ans[q]); S.away = (S.away || []).filter(i => i !== d.id);
   }
   sync(); push();
+}
+// תשובה שנוספת אחרי החשיפה: ליד מי שכתב אותו דבר. ואם זה בדיוק מה שכלת יום ההולדת כתבה, היא ניחוש נכון
+function addRow(q, id, t, key) {
+  const R = S.A[q], n = norm(t), same = R.find(r => norm(r[1]) === n)?.[2], hit = same == null && q === lastQ() && !!S.sec && norm(S.sec) === n;
+  const k = same ?? ((hit && S.match) || key || n);
+  R.push([id, t, k]); if (hit) S.match = k;
 }
 // מי שהוצא ונכנס שוב באותו שם מקבל בחזרה את הניקוד, את התשובות ואת הסימון. S.gone שומר אותם
 function cameBack(d) {
   const id = Object.keys(S.gone || {}).find(i => norm(S.gone[i].n) === norm(d.name)); if (!id) return;
-  const o = S.gone[id]; delete S.gone[id];
+  const o = S.gone[id], was = docs.get(id), t = was?.ans[o.q]; delete S.gone[id];
   S.A.forEach(R => R.forEach(r => { if (r[0] === id) r[0] = d.id; }));
-  if (o.r) S.A[o.q].push([d.id, ...o.r]);
   if (o.bd) S.bd ||= d.id;
-  return docs.get(id);
+  if (o.r) addRow(o.q, d.id, ...o.r);
+  else if (o.open && t && S.A[o.q] && !(isBd(d.id) && o.q === lastQ())) addRow(o.q, d.id, t); // ענה, הוצא, ובינתיים השאלה נחשפה
+  return was;
 }
 function kick(id) { // מהתשובות שעל המסך הוא נמחק. בשאלות קודמות התשובה שלו נשארת, כדי שהניקוד של האחרים לא ישתנה
   const R = S.phase === 'show' ? S.A[S.q] : [], i = R.findIndex(r => r[0] === id);
-  (S.gone ||= {})[id] = { n: nameOf(id), bd: isBd(id), q: S.q, r: i < 0 ? null : R.splice(i, 1)[0].slice(1) };
+  (S.gone ||= {})[id] = { n: nameOf(id), bd: isBd(id), q: S.q, open: S.phase === 'ask', r: i < 0 ? null : R.splice(i, 1)[0].slice(1) };
   S.out.push(id); if (isBd(id)) S.bd = null;
   sync(); push();
 }
@@ -2973,7 +2979,7 @@ const LIVE = {
   hint: () => bdLocked() ? '' : S.bd ? `${esc(nameOf(S.bd))} מסומנת ככלת יום ההולדת.` : 'הקישו על השם של כלת יום ההולדת כדי לסמן אותה.',
   ng: () => newAsk ? `<div class="stack ask"><h3>להתחיל משחק חדש?</h3>${S.phase === 'lobby' ? '' : '<p class="soft">התשובות והניקוד של המשחק הזה יימחקו.</p><button data-act="again">עם אותם משתתפים, באותו קישור</button>'}<button class="line" data-act="new">מההתחלה, עם קישור חדש</button><button class="line" data-act="ng">ביטול</button></div>` : '<button class="line" data-act="ng">משחק חדש</button>',
   count: () => S.phase === 'ask' ? `ענו ${S.done.length} מתוך ${S.done.length + waiting().length}` : S.players.length === 1 ? 'משתתף אחד בפנים' : `${S.players.length} משתתפים בפנים`,
-  guess: () => S.bd && !isBd(me.id) ? `<div class="ripe guess">${sprig(10)}<p>הפעם מנחשים: מי שיכתוב בדיוק מה ש${esc(S.bday)} כתבה יקבל 10 נקודות.</p></div>` : '',
+  guess: () => isBd(me.id) ? '' : `<div class="ripe guess">${sprig(10)}<p>הפעם מנחשים: מי שיכתוב בדיוק מה ש${esc(S.bday)} כתבה יקבל 10 נקודות.</p></div>`, // גם כשאף אחת לא מסומנת: המנחה מקליד בשמה
   said: () => esc(me.ans[S.q]),
   ok: () => acked() ? 'התשובה התקבלה' : 'שולחים…',
   secok: () => secOf(me) ? (acked() ? 'התשובה הסודית נשמרה.' : 'שולחים…') : '',
@@ -3015,9 +3021,9 @@ const LIVE = {
 };
 
 /* נגיעה נחשבת רק אם מה שהיא עושה כבר היה על המסך 0.7 שנייה לפני הלחיצה. כך נגיעה כפולה לא מדלגת על
-   מסך, לא מאשרת שאלה שלא נקראה, ולא פוגעת בתשובה אחרת כי הרשימה זזה */
-const seen = {}, GUARD = { next: 'bar', back: 'bar', pick: 'list', merge: 'list', split: 'list', yes: 'list', no: 'list', bad: 'list', match: 'list', kick: 'kick', skip: 'skip' };
-let press = 0, pressT = 0;
+   מסך, לא מאשרת שאלה שלא נקראה, ולא פוגעת בתשובה או בשם אחרים כי הרשימה זזה */
+const seen = {}, GUARD = { next: 'bar', back: 'bar', skip: 'skip', pick: 'list', merge: 'tools', split: 'tools', yes: 'tools', no: 'tools', bad: 'tools', match: 'tools', crown: 'people', x: 'people', keep: 'people', kick: 'people' };
+let press = 0, pressT = 0, order = '', moves = 0;
 const saw = (k, v, sure) => { // כשהשאלה "בכל זאת?" יורדת מהמסך לא סופרים מחדש: הנגיעה הבאה בטוחה
   const e = seen[k] ||= {};
   if (e.v !== v || sure && !e.sure) e.t = performance.now();
@@ -3032,9 +3038,13 @@ function markSeen() {
   const sure = arm && unsure();
   app.querySelector('[data-act=next]')?.classList.toggle('sure', sure);
   saw('bar', [S.g, S.phase, S.q, S.sec == null, !!app.querySelector('#ts')].join(), sure);
-  saw('kick', kicking);
   saw('skip', choosing || [!waiting().length, missing().length === 1].join());
-  saw('list', [S.phase, S.q, S.A[S.q]?.length].join());
+  const list = [S.phase, S.q, ...S.phase === 'show' ? groups(S, S.q).map(g => [g.k, g.pts, g.ids.length]) : []].join();
+  saw('list', list);
+  saw('tools', [...sel, app.querySelector('[data-live=tools]')?._h].join());
+  const ids = S.players.map(p => p.id).join(); // מי שמצטרף בסוף הרשימה לא מזיז אף שם
+  if (!ids.startsWith(order)) moves++;
+  order = ids; saw('people', [list, moves, kicking, S.bd].join());
 }
 
 let curKey = '';
@@ -3047,7 +3057,11 @@ function paint() {
   }
   for (const el of app.querySelectorAll('[data-live]')) {
     const h = LIVE[el.dataset.live]();
-    if (el._h !== h) { if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h; }
+    if (el._h !== h) {
+      const f = document.activeElement, had = el.contains(f) && f.dataset.act;
+      if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h;
+      if (had) focusOn(had, f.dataset.id, f.dataset.k);
+    }
   }
   if (isHost && S) markSeen();
   tick();
@@ -3087,20 +3101,23 @@ async function copy(btn, text) {
 }
 
 /* ---------- פעולות ---------- */
-const chipBtn = (act, id) => [...app.querySelectorAll(`[data-act=${act}]`)].find(b => b.dataset.id === id)?.focus({ preventScroll: true });
+const focusOn = (act, id, k) => { // אותו כפתור אחרי ציור מחדש, ואם הוא כבר לא שם, הראשון מסוגו
+  const L = [...app.querySelectorAll(`[data-act=${act}]`)], b = L.find(b => b.dataset.id === id && b.dataset.k === k) || L[0];
+  b?.focus({ preventScroll: true }); return b;
+};
 const ACT = {
   next, back, edit() { edit = true; paint(); },
   resume() { location.hash = store.get('nadir:last'); },
   copy: b => copy(b, link()), copyhost: b => copy(b, link() + '.h'),
   crown(b) { S.bd = isBd(b.dataset.id) ? null : b.dataset.id; sync(); push(); },
   ng() { newAsk = !newAsk; paint(); if (newAsk) app.querySelector('.ask')?.scrollIntoView({ block: 'center' }); }, again,
-  x(b) { kicking = b.dataset.id; paint(); chipBtn('keep', kicking); app.querySelector('.people .tip')?.scrollIntoView({ block: 'center' }); },
-  keep(b) { kicking = null; paint(); chipBtn('x', b.dataset.id); }, kick(b) { kicking = null; kick(b.dataset.id); app.querySelector('[data-act=x]')?.focus(); },
+  x(b) { kicking = b.dataset.id; paint(); focusOn('keep', kicking); app.querySelector('.people .tip')?.scrollIntoView({ block: 'center' }); },
+  keep(b) { kicking = null; paint(); focusOn('x', b.dataset.id); }, kick(b) { kicking = null; kick(b.dataset.id); focusOn('x'); },
   skip(b) {
-    const id = b.dataset.id;
+    const id = b.dataset.id, had = document.activeElement === b;
     if (!id) { choosing = !choosing; paint(); }
     else { S.away = id === '*' ? [] : isAway(id) ? S.away.filter(i => i !== id) : [...S.away || [], id]; push(); }
-    chipBtn('skip', id);
+    if (had && !focusOn('skip', id)) focusOn('next');
   },
   pick(b) { const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); paint(); },
   merge() { merge([...sel]); }, split() { split([...sel][0]); },
