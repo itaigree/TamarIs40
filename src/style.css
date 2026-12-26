@@ -2,6 +2,7 @@
 :root{color-scheme:light;--leaf:#143d2b;--leaf-2:#2b6a46;--sage:#e6efdf;--line:#cbd9c3;--ink:#13261b;--mute:#4b6153;--amber:#c4661f;--ripe:#5e1a14;--gut:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* רק לקורא מסך */
 html,body{margin:0;min-height:100%}
 body{display:flex;flex-direction:column;min-height:100dvh}
 html{scroll-padding:var(--top,0px) 0 var(--bar,0px)}
@@ -10,8 +11,8 @@ body{background:#fff;color:var(--ink);font:500 18px/1.5 Assistant,system-ui,sans
 #app{max-width:560px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column;gap:22px;padding:0 var(--gut) calc(26px + env(safe-area-inset-bottom))}
 h1,h2,h3,p,ul{margin:0;padding:0}
 h1,h2,h3,.q,.round,.sent b,.a strong,.mine b,.rank b,.rank em,.key b,.key strong,.podium strong{font-family:'David Libre',David,serif;font-weight:700}
-h2{font-size:42px;line-height:1.05}
-h3{font-size:23px;line-height:1.2}
+h1{font-size:42px;line-height:1.05}
+h2,h3{font-size:23px;line-height:1.2}
 .lead{font-size:19px}
 .soft{color:var(--mute)}
 .note{margin-top:-8px;font-size:16px}
@@ -27,7 +28,7 @@ h3{font-size:23px;line-height:1.2}
 .logo s{text-decoration-thickness:3px;text-decoration-color:var(--amber)}
 .logo .sub{font-size:19px;margin-top:9px}
 .hero.mini{aspect-ratio:400/400}.hero.mini .logo h1{font-size:84px}
-.hero.end{aspect-ratio:400/336}
+.hero.end{aspect-ratio:400/336}.hero.end .logo h1{font-size:42px;line-height:1.05;letter-spacing:0}
 /* בדף הבית הטופס צריך להיכנס למסך הראשון: מהעץ רואים את הקצה התחתון, בלי הכף שיורדת אל הכותרת */
 .hero.home{aspect-ratio:auto;height:clamp(206px,31svh,300px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
 .hero.home .palm{inset:auto 0 calc(176px - .4*min(100vw,560px))}
@@ -53,6 +54,7 @@ button.alt{background:var(--sage);color:var(--leaf)}
 button.line{background:none;color:var(--leaf);box-shadow:inset 0 0 0 1.500px var(--leaf);font-size:17px;min-height:48px;padding:10px 14px}
 button.line:active{background:var(--sage)}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+[tabindex="-1"]:focus{outline:0} /* כותרת או תשובה שנשלחה: המיקוד בא לכאן לבד */
 label{display:grid;gap:7px;font-weight:700}
 input[type=text],select,textarea{display:block;font:700 26px/1.25 'David Libre',David,serif;width:100%;border:0;border-bottom:2.500px solid var(--leaf);border-radius:6px 6px 0 0;padding:14px 14px 11px;background:var(--sage);color:var(--ink);-webkit-appearance:none;appearance:none}
 input[type=text]:focus,textarea:focus{outline:0;border-color:var(--amber);box-shadow:0 2px 0 var(--amber)}
@@ -75,7 +77,7 @@ details select{padding-inline-end:44px}
 .saved :not(:empty)+span{display:none}
 .err{color:#9c1c10;font-weight:700}
 .note:empty,[data-live=err]:empty,[data-live=lost]:empty,[data-live=noqs]:empty,[data-live=orig]:empty,[data-live=again]:empty,[data-live=who]:empty,[data-live=card]:empty,[data-live=tools]:empty{display:none}
-#late:empty{margin-top:-16px}
+#late:empty{margin-top:-16px}.ripe #late:empty{margin-top:-14px}
 
 /* מקרא הניקוד */
 .key{list-style:none;border-top:1px solid var(--line)}
@@ -130,10 +132,10 @@ details select{padding-inline-end:44px}
 .sprig{display:block;overflow:visible}
 .sprig.off{filter:grayscale(1);opacity:.45}
 .ans{display:grid;gap:26px}
-.lv h3{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2.500px solid var(--ink);font-size:28px}
-.lv h3 .sprig{height:40px;width:34px;flex:none}
-.lv h3 span{flex:1;padding-top:3px}
-.lv h3 b{font:700 16px/1.2 Assistant,sans-serif}
+.lv :is(h2,h3){display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2.500px solid var(--ink);font-size:28px}
+.lv :is(h2,h3) .sprig{height:40px;width:34px;flex:none}
+.lv :is(h2,h3) span{flex:1;padding-top:3px}
+.lv :is(h2,h3) b{font:700 16px/1.2 Assistant,sans-serif}
 .a{all:unset;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;padding:11px 0 10px;border-bottom:1px solid var(--line);line-height:1.3}
 button.a{cursor:pointer;min-height:52px}
 button.a:active{background:none}

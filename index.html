@@ -21,6 +21,7 @@
 :root{color-scheme:light;--leaf:#143d2b;--leaf-2:#2b6a46;--sage:#e6efdf;--line:#cbd9c3;--ink:#13261b;--mute:#4b6153;--amber:#c4661f;--ripe:#5e1a14;--gut:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap} /* רק לקורא מסך */
 html,body{margin:0;min-height:100%}
 body{display:flex;flex-direction:column;min-height:100dvh}
 html{scroll-padding:var(--top,0px) 0 var(--bar,0px)}
@@ -29,8 +30,8 @@ body{background:#fff;color:var(--ink);font:500 18px/1.5 Assistant,system-ui,sans
 #app{max-width:560px;width:100%;margin:0 auto;flex:1;display:flex;flex-direction:column;gap:22px;padding:0 var(--gut) calc(26px + env(safe-area-inset-bottom))}
 h1,h2,h3,p,ul{margin:0;padding:0}
 h1,h2,h3,.q,.round,.sent b,.a strong,.mine b,.rank b,.rank em,.key b,.key strong,.podium strong{font-family:'David Libre',David,serif;font-weight:700}
-h2{font-size:42px;line-height:1.05}
-h3{font-size:23px;line-height:1.2}
+h1{font-size:42px;line-height:1.05}
+h2,h3{font-size:23px;line-height:1.2}
 .lead{font-size:19px}
 .soft{color:var(--mute)}
 .note{margin-top:-8px;font-size:16px}
@@ -46,7 +47,7 @@ h3{font-size:23px;line-height:1.2}
 .logo s{text-decoration-thickness:3px;text-decoration-color:var(--amber)}
 .logo .sub{font-size:19px;margin-top:9px}
 .hero.mini{aspect-ratio:400/400}.hero.mini .logo h1{font-size:84px}
-.hero.end{aspect-ratio:400/336}
+.hero.end{aspect-ratio:400/336}.hero.end .logo h1{font-size:42px;line-height:1.05;letter-spacing:0}
 /* בדף הבית הטופס צריך להיכנס למסך הראשון: מהעץ רואים את הקצה התחתון, בלי הכף שיורדת אל הכותרת */
 .hero.home{aspect-ratio:auto;height:clamp(206px,31svh,300px)}.hero.home .logo h1{font-size:88px}.hero.home .low{display:none}
 .hero.home .palm{inset:auto 0 calc(176px - .4*min(100vw,560px))}
@@ -72,6 +73,7 @@ button.alt{background:var(--sage);color:var(--leaf)}
 button.line{background:none;color:var(--leaf);box-shadow:inset 0 0 0 1.500px var(--leaf);font-size:17px;min-height:48px;padding:10px 14px}
 button.line:active{background:var(--sage)}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+[tabindex="-1"]:focus{outline:0} /* כותרת או תשובה שנשלחה: המיקוד בא לכאן לבד */
 label{display:grid;gap:7px;font-weight:700}
 input[type=text],select,textarea{display:block;font:700 26px/1.25 'David Libre',David,serif;width:100%;border:0;border-bottom:2.500px solid var(--leaf);border-radius:6px 6px 0 0;padding:14px 14px 11px;background:var(--sage);color:var(--ink);-webkit-appearance:none;appearance:none}
 input[type=text]:focus,textarea:focus{outline:0;border-color:var(--amber);box-shadow:0 2px 0 var(--amber)}
@@ -94,7 +96,7 @@ details select{padding-inline-end:44px}
 .saved :not(:empty)+span{display:none}
 .err{color:#9c1c10;font-weight:700}
 .note:empty,[data-live=err]:empty,[data-live=lost]:empty,[data-live=noqs]:empty,[data-live=orig]:empty,[data-live=again]:empty,[data-live=who]:empty,[data-live=card]:empty,[data-live=tools]:empty{display:none}
-#late:empty{margin-top:-16px}
+#late:empty{margin-top:-16px}.ripe #late:empty{margin-top:-14px}
 
 /* מקרא הניקוד */
 .key{list-style:none;border-top:1px solid var(--line)}
@@ -149,10 +151,10 @@ details select{padding-inline-end:44px}
 .sprig{display:block;overflow:visible}
 .sprig.off{filter:grayscale(1);opacity:.45}
 .ans{display:grid;gap:26px}
-.lv h3{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2.500px solid var(--ink);font-size:28px}
-.lv h3 .sprig{height:40px;width:34px;flex:none}
-.lv h3 span{flex:1;padding-top:3px}
-.lv h3 b{font:700 16px/1.2 Assistant,sans-serif}
+.lv :is(h2,h3){display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:2.500px solid var(--ink);font-size:28px}
+.lv :is(h2,h3) .sprig{height:40px;width:34px;flex:none}
+.lv :is(h2,h3) span{flex:1;padding-top:3px}
+.lv :is(h2,h3) b{font:700 16px/1.2 Assistant,sans-serif}
 .a{all:unset;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;padding:11px 0 10px;border-bottom:1px solid var(--line);line-height:1.3}
 button.a{cursor:pointer;min-height:52px}
 button.a:active{background:none}
@@ -215,6 +217,7 @@ button.a:focus-visible{outline:3px solid var(--amber)}
 </head>
 <body>
 <div id="net" class="net" role="status" hidden>אין חיבור כרגע, מתחברים מחדש…</div>
+<p id="say" class="hide" role="status"></p>
 <main id="app"></main>
 <script>//---------------------------------------------------------------------
 //
@@ -2848,19 +2851,20 @@ function again() { // משחק נוסף באותו קישור, עם אותם א�
   Object.assign(S, { all, qs: all.filter(q => q[1]), g: (S.g || 0) + 1, phase: 'lobby', q: -1, at: 0, shown: 0, done: [], A: [], bad: {}, sec: null, match: null, gone: {}, away: [] });
   docs.forEach(fit); fit(me); sel.clear(); nope.clear(); setArm(false); newAsk = edit = false; sendMe(true);
 }
+const onto = k => { aim = () => focusOn('pick', undefined, k); }; // מכלי בסרגל המיקוד עובר לתשובה שהוא שינה
 function merge(keys) {
   const G = groups(S, S.q).filter(g => keys.includes(g.k)).sort((a, b) => b.ids.length - a.ids.length);
   if (G.length < 2) return;
   const to = G[0].k;
   S.A[S.q].forEach(r => { if (keys.includes(r[2])) r[2] = to; });
   if (keys.includes(S.match)) S.match = to;
-  sel.clear(); push();
+  sel.clear(); onto(to); push();
 }
 function split(k) {
   const R = S.A[S.q].filter(r => r[2] === k), ks = new Set(R.map(r => norm(r[1])));
   R.forEach(r => r[2] = ks.size > 1 ? norm(r[1]) : '#' + r[0]);
   if (S.match === k && !S.A[S.q].some(r => r[2] === k)) S.match = null;
-  sel.clear(); push();
+  sel.clear(); onto(R[0][2]); push();
 }
 
 /* ---------- צד השחקן ---------- */
@@ -2965,7 +2969,7 @@ const editor = (all, secs) => `<div class="stack" id="qs"><p data-live="again"><
 <label for="secs">זמן לכל שאלה<select id="secs">${(TIMES.some(t => t[0] === secs) ? TIMES : [...TIMES, [secs, secs + ' שניות']]).map(([v, t]) => `<option value="${v}"${v === secs ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
 ${DEFAULT_QS.map((q, i) => {
   const t = all[i][1], ph = `השאלה נמחקה. במקור: ${fresh(i) || q[1]}`;
-  return `${!i || DEFAULT_QS[i - 1][0] !== q[0] ? `<h3>${q[0]}</h3>` : ''}${i || S ? '' : '<div data-live="noqs" aria-hidden="true"></div>'}<div class="qn"><b aria-hidden="true">${i + 1}</b><textarea id="q${i}" rows="${rows(t || ph)}" maxlength="110" aria-label="שאלה ${i + 1}" placeholder="${esc(ph)}">${esc(t)}</textarea></div>`;
+  return `${!i || DEFAULT_QS[i - 1][0] !== q[0] ? `<h2>${q[0]}</h2>` : ''}${i || S ? '' : '<div data-live="noqs" aria-hidden="true"></div>'}<div class="qn"><b aria-hidden="true">${i + 1}</b><textarea id="q${i}" rows="${rows(t || ph)}" maxlength="110" aria-label="שאלה ${i + 1}" placeholder="${esc(ph)}">${esc(t)}</textarea></div>`;
 }).join('')}
 <div data-live="orig"></div>
 <p class="soft">במקום {שם} יופיע השם של כלת יום ההולדת. השאלה האחרונה היא זו עם התשובה הסודית. שאלה שתימחק לא תופיע במשחק.</p>${S ? '<p class="soft saved"><span role="status"></span><span>השינויים נשמרים לבד</span></p>' : ''}</div>`;
@@ -2997,7 +3001,7 @@ const band = (inner, cls = '') => `<header class="band ${cls}">${inner}</header>
 const LEVEL = { 0: 'נפסלה', 1: 'שכיח', 3: 'מצוי', 5: 'נדיר' };
 const level = p => p === 10 ? 'כמו ' + esc(S.bday) : LEVEL[p];
 // "תמר מצוי" הוא השם הבוטני של עץ התמר. כאן היא נדירה.
-const hero = (cls = '') => `<header class="hero ${cls}">${palm}<div class="logo">${!S || S.bday === 'תמר' ? '<p class="latin">תמר <s>מצוי</s></p>' : ''}<h1>נדיר</h1><p class="sub">משחק ליום הולדת 40</p></div></header>`;
+const hero = (cls = '') => `<header class="hero ${cls}">${palm}<div class="logo">${!S || S.bday === 'תמר' ? '<p class="latin">תמר <s>מצוי</s></p>' : ''}<h1${cls === 'mini' ? ' aria-describedby="why"' : ''}>נדיר</h1><p class="sub">משחק ליום הולדת 40</p></div></header>`;
 const KEY = `<ul class="key">${[[5, 'רק אדם אחד כתב'], [3, 'שניים כתבו'], [1, 'שלושה ומעלה כתבו'], [10, 'בשאלה האחרונה: בדיוק מה שהיא כתבה']].map(([n, t]) => `<li>${sprig(n)}<span><strong>${LEVEL[n] || 'כמו כלת יום ההולדת'}</strong>${t}</span><b>${n}</b></li>`).join('')}</ul>`;
 // שדה של תשובה. בשורה שמתחתיו: כמה תווים נשארו, או שהוא נשלח ריק
 const MAX = 60, roomIn = t => { const n = MAX - t.length; return n > 10 ? '' : n > 1 ? `נשארו ${n} תווים` : n ? 'נשאר תו אחד' : 'הגעת לאורך המרבי'; };
@@ -3008,17 +3012,18 @@ const PREV = '<p class="soft prev">התשובה הקודמת עדיין נחשב
 // הכרטיס של כלת יום ההולדת. בשאלה האחרונה, השאלה עצמה כבר כתובה מעליו
 const secretCard = () => {
   const now = herTurn(), a = secOf(me), go = '<span data-live="secgo"></span>';
-  return `<form class="ripe" data-form="secret">${!now ? `<h3>שאלה סודית, רק בשבילך</h3><p class="soft">בשאלה האחרונה כולם יקבלו:</p><p class="q sm">${esc(qText(lastQ()))}</p><p class="soft">מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>`
+  return `<form class="ripe" data-form="secret">${!now ? `<h2>שאלה סודית, רק בשבילך</h2><p class="soft">בשאלה האחרונה כולם יקבלו:</p><p class="q sm">${esc(qText(lastQ()))}</p><p class="soft">מי שיכתוב בדיוק מה שכתבת יקבל 10 נקודות.</p>`
     : a ? `<p>${GUESSED}</p>${PREV}` : '<p>עכשיו כולם מנסים לנחש מה תהיה התשובה שלך. מי שיכתוב בדיוק אותו דבר יקבל 10 נקודות.</p>'}
-${field('sec', 'התשובה שלך', secOf(dr) || a)}${now && a ? pair(go, 'cancel') : `<button>${go}</button>`}${now ? '' : '<p class="soft" data-live="secok"></p>'}</form>`;
+${field('sec', 'התשובה שלך', secOf(dr) || a)}${now && a ? pair(go, 'cancel') : `<button>${go}</button>`}${now ? LATE : '<p class="soft" data-live="secok"></p>'}</form>`;
 };
+const LATE = '<p class="err" id="late" role="status"></p>'; // מתחת לשדה הפתוח: הזמן עומד להיגמר, או נגמר
 const GUESSED = 'עכשיו כולם מנסים לנחש מה כתבת.';
 
-function answers(q, act) {
+function answers(q, act, h) { // h: הכותרת של כל דרגה, לפי מה שמעליה
   const G = groups(S, q); let i = 0;
   return [10, 5, 3, 1, 0].map(p => {
     const L = G.filter(g => g.pts === p); if (!L.length) return '';
-    return `<section class="lv"><h3>${sprig(p, p ? '' : 'off')}<span>${level(p)}</span><b>${points(p)}</b></h3>${L.map(g => {
+    return `<section class="lv"><${h}>${sprig(p, p ? '' : 'off')}<span>${level(p)}</span><b>${points(p)}</b></${h}>${L.map(g => {
       const tag = act ? 'button' : 'div';
       return `<${tag} class="a p${p}${act && sel.has(g.k) ? ' on' : ''}" style="--i:${i++}"${act ? ` data-act="pick" data-k="${esc(g.k)}" aria-pressed="${sel.has(g.k)}"` : ''}><strong>${esc(g.ts.join(' / '))}</strong><small>${names(g.ids)}</small></${tag}>`;
     }).join('')}</section>`;
@@ -3032,7 +3037,7 @@ function rank(L) {
   return L.length ? `<ol class="rank">${L.map(r => `<li${mineRow(r)}><em>${r.rank}</em><span>${esc(r.name)}${iAm(r)}<i style="width:${r.pts / max * 100}%"></i></span><b>${r.pts}</b></li>`).join('')}</ol>` : '';
 }
 
-function view() {
+function view() { // המפתח: שם המסך, ואחרי הנקודתיים מה שמתחלף בתוכו
   if (!room) {
     const g = store.get('nadir:last'), was = g && store.get('nadir:' + g)?.S, mine = stored();
     const way = !was || was.phase === 'lobby' ? 'חזרה למשחק שפתחת' : was.phase === 'end' ? 'לתוצאות המשחק האחרון' : `חזרה למשחק (שאלה ${was.q + 1} מתוך ${was.qs.length})`;
@@ -3044,43 +3049,43 @@ ${location.hash.length > 1 ? '<p class="err" role="alert">הקישור לא של
 <details><summary>שינוי השאלות והזמן</summary>${editor(mine.all, mine.secs)}</details>
 <div data-live="noqs" role="alert"></div><button>פתיחת משחק</button></form>${KEY}`];
   }
-  if (shut && S?.phase !== 'end') return ['shut', `${hero('mini')}<p>${SHUT}</p>`];
-  if (S && me && !isHost && S.out.includes(me.id)) return ['out', `${hero('mini')}<p>הוציאו אותך מהמשחק. אם זו טעות, ${S.gone?.[me.id] ? 'נכנסים שוב באותו שם והניקוד חוזר' : 'אפשר להיכנס שוב'}.</p><button data-act="rejoin">כניסה מחדש</button>`];
+  if (shut && S?.phase !== 'end') return ['shut', `${hero('mini')}<p id="why">${SHUT}</p>`];
+  if (S && me && !isHost && S.out.includes(me.id)) return ['out', `${hero('mini')}<p id="why">הוציאו אותך מהמשחק. אם זו טעות, ${S.gone?.[me.id] ? 'נכנסים שוב באותו שם והניקוד חוזר' : 'אפשר להיכנס שוב'}.</p><button data-act="rejoin">כניסה מחדש</button>`];
   if (!me) {
-    if (isHost) return ['load', `${hero('mini')}<p>טוען את המשחק מהטלפון הקודם…</p>`];
-    return [`join${S && S.bday !== 'תמר' ? 1 : ''}`, `${hero()}<form data-form="join">${nameField('jn', 'איך קוראים לך?')}<button>נכנסים למשחק</button></form><div class="stack" data-live="lost"></div>
+    if (isHost) return ['load', `${hero('mini')}<p id="why">טוען את המשחק מהטלפון הקודם…</p>`];
+    return [`join:${S && S.bday !== 'תמר' ? 1 : ''}`, `${hero()}<form data-form="join">${nameField('jn', 'איך קוראים לך?')}<button>נכנסים למשחק</button></form><div class="stack" data-live="lost"></div>
 <p class="lead">כותבים תשובה שאף אחד אחר לא יחשוב עליה.</p>${KEY}`];
   }
-  if (!S || (!isHost && !inGame())) return ['wait', `${band(`<h2>שלום ${esc(me.name)}</h2><p class="soft" data-live="wait" role="status"></p>`)}<div class="stack" data-live="lost"></div>`];
+  if (!S || (!isHost && !inGame())) return ['wait', `${band(`<h1>שלום ${esc(me.name)}</h1><p class="soft" data-live="wait" role="status"></p>`)}<div class="stack" data-live="lost"></div>`];
 
   const hostBar = (label, extra = '') => isHost ? `<div class="host">${extra}<button data-act="next" data-live="next">${label}</button></div>` : '';
-  if (S.phase === 'lobby') return [`lobby${!isHost && isBd(me.id) ? 'b' + S.qs[lastQ()][1] : ''}`, isHost
-    ? `${band('<h2>מזמינים את כולם</h2><p class="soft">מצטרפים בסריקה או בקישור.</p>')}${invite()}
-<div class="stack names"><h3 data-live="count"></h3><p data-live="hint"></p><div class="people" data-live="chips"></div></div>
+  if (S.phase === 'lobby') return [`lobby:${!isHost && isBd(me.id) ? 'b' + S.qs[lastQ()][1] : ''}`, isHost
+    ? `${band('<h1>מזמינים את כולם</h1><p class="soft">מצטרפים בסריקה או בקישור.</p>')}${invite()}
+<div class="stack names"><h2 data-live="count"></h2><p data-live="hint"></p><div class="people" data-live="chips"></div></div>
 <div data-live="card"></div>
 <div><details${repeats().length ? ' open' : ''}><summary>שינוי השאלות והזמן</summary>${editor(S.all, S.secs)}</details>${stuck()}</div>
 <div data-live="ng"></div>
 <div class="grow"></div>${hostBar('', '<div data-live="noqs" role="alert"></div><div data-live="secstat"></div>')}`
-    : `${band('<h2 data-live="hello"></h2><p class="soft">ברגע שהמשחק יתחיל, השאלה הראשונה תופיע כאן.</p>')}${isBd(me.id) ? secretCard() : ''}<h3 data-live="count"></h3><div class="people" data-live="chips"></div><div data-live="rename"></div>${KEY}`];
+    : `${band('<h1 data-live="hello"></h1><p class="soft">ברגע שהמשחק יתחיל, השאלה הראשונה תופיע כאן.</p>')}${isBd(me.id) ? secretCard() : ''}<h2 data-live="count"></h2><div class="people" data-live="chips"></div><div data-live="rename"></div>${KEY}`];
 
   const manage = isHost ? `<div class="manage"><div><details><summary>המשתתפים</summary><div class="stack"><p data-live="who"></p><p data-live="hint"></p><div class="people" data-live="chips"></div></div></details>
 <details><summary>להזמין עוד מישהו</summary>${invite()}</details>${stuck()}</div><div data-live="ng"></div></div>` : '';
   if (S.phase === 'ask') {
     const q = S.q, sec = herTurn(), a = given(), open = edit || !a;
-    const body = !open ? '<div class="sent"><span data-live="ok"></span><b data-live="said"></b></div><button class="line" data-act="edit">שינוי התשובה</button>' : sec ? secretCard()
-      : `<form data-form="answer">${a ? PREV : ''}${field('ans', q === lastQ() ? `הניחוש שלך: מה ${esc(S.bday)} כתבה?` : 'תשובה שאף אחד אחר לא יכתוב', draft(q) || a || '')}${a ? pair('עדכון התשובה', 'cancel') : '<button>שליחה</button>'}<p class="err" id="late" role="status"></p></form>`;
-    return [`ask${q}${sec ? 's' : ''}${open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><p class="q">${esc(qText(q))}</p>`, 'now')}${q === lastQ() ? '<div data-live="guess"></div>' : ''}${S.secs ? `<div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<div><p class="soft" data-live="count"></p><p data-live="quiet" role="status"></p></div>${manage}${hostBar('', '<div data-live="miss"></div>')}`];
+    const body = !open ? '<div class="sent" role="group" aria-labelledby="said"><span data-live="ok"></span><b id="said" data-live="said"></b></div><button class="line" data-act="edit">שינוי התשובה</button>' : sec ? secretCard()
+      : `<form data-form="answer">${a ? PREV : ''}${field('ans', q === lastQ() ? `הניחוש שלך: מה ${esc(S.bday)} כתבה?` : 'תשובה שאף אחד אחר לא יכתוב', draft(q) || a || '')}${a ? pair('עדכון התשובה', 'cancel') : '<button>שליחה</button>'}${LATE}</form>`;
+    return [`ask${q}${sec ? 's' : ''}:${open ? 'o' : 'c'}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="round">${esc(S.qs[q][0])}</p><h1 class="q">${esc(qText(q))}</h1>`, 'now')}${q === lastQ() ? '<div data-live="guess"></div>' : ''}${S.secs ? `<p class="hide" data-live="secs"></p><div class="time" id="bar" aria-hidden="true">${Array.from({ length: 12 }, () => `<svg viewBox="-9 -9 18 32"><path d="M0-9V1" stroke="#d9a441" stroke-width="2"/>${fruit(0, 0, 0, 1, 5)}</svg>`).join('')}</div>` : ''}${body}<div><p class="soft" data-live="count"></p><p data-live="quiet" role="status"></p></div>${manage}${hostBar('', '<div data-live="miss"></div>')}`];
   }
   if (S.phase === 'show') {
     const q = S.q, last = q === lastQ(), need = typing();
-    return [`show${q}${need ? 'n' : ''}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<p class="q sm">${esc(qText(q))}</p>`)}<div class="mine" data-live="mine"></div>${last ? '<div data-live="secret"></div>' : ''}
+    return [`show${q}:${need ? 'n' : ''}`, `${band(`${top(`שאלה ${q + 1} מתוך ${S.qs.length}`)}<h1 class="q sm">${esc(qText(q))}</h1>`)}<div class="mine" data-live="mine"></div>${last ? '<div data-live="secret"></div>' : ''}
 <div class="ans pop" data-live="ans"></div>${manage}
 ${isHost ? `<div class="host"><div class="stack" data-live="tools"></div>${need ? `<form data-form="typed">${field('ts', secret() ? `מה ש${esc(S.bday)} כתבה:` : `${esc(S.bday)} עוד לא כתבה תשובה סודית. אפשר להקליד בשמה:`, secret())}<button data-live="next"></button></form>` : `${last && S.sec === '' ? '<button class="line" data-act="addsec">להוסיף את התשובה הסודית</button>' : ''}<button data-act="next" data-live="next"></button>`}</div>` : ''}`];
   }
-  if (S.phase === 'board') return ['board' + S.q, `${band(`${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h2>לוח התוצאות</h2>`)}<div data-live="rank"></div>${manage}${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`, `<button class="line" data-act="back">${BACK}</button>`)}`];
+  if (S.phase === 'board') return ['board' + S.q, `${band(`${top(`סוף הסיבוב: ${esc(S.qs[S.q][0])}`)}<h1>לוח התוצאות</h1>`)}<div data-live="rank"></div>${manage}${hostBar(`לסיבוב הבא: ${esc(S.qs[S.q + 1][0])}`, `<button class="line" data-act="back">${BACK}</button>`)}`];
 
-  return ['end', `<header class="hero end">${palm}<div class="logo"><h2>אלופי הנדירות</h2></div></header><div data-live="podium"></div><div data-live="rank"></div><div data-live="rare"></div><p data-live="shut"></p>
-<details><summary>כל התשובות מהמשחק</summary><div class="stack">${S.qs.map((_, i) => `<h3>${esc(qText(i))}</h3><div class="ans">${answers(i)}</div>`).join('')}</div></details>${isHost ? '<div data-live="ng"></div>' : ''}`];
+  return ['end', `<header class="hero end">${palm}<div class="logo"><h1>אלופי הנדירות</h1></div></header><div data-live="podium"></div><div data-live="rank"></div><div data-live="rare"></div><p data-live="shut"></p>
+<details><summary>כל התשובות מהמשחק</summary><div class="stack">${S.qs.map((_, i) => `<h2>${esc(qText(i))}</h2><div class="ans">${answers(i, false, 'h3')}</div>`).join('')}</div></details>${isHost ? '<div data-live="ng"></div>' : ''}`];
 }
 
 const NOGAME = 'לא מצאנו משחק פעיל בקישור הזה.';
@@ -3091,6 +3096,16 @@ const row = (t, act, b, id = '', name = '', cls = 'line') => `<div class="tip"><
 const people = ids => ids.length > 4 ? `־${ids.length} אנשים` : `: ${names(ids)}`; // יותר מארבעה שמות ממלאים את המסך. הם מופיעים ב"המשתתפים"
 // משתתף יחיד בשם של כלת יום ההולדת. המשחק מציע, והמנחה מחליט
 const bdGuess = () => { const L = S.players.filter(p => norm(p.name) === norm(S.bday)); return L.length === 1 ? L[0] : null; };
+// התוצאה שלי בשאלה. aloud: כמו שהיא נאמרת, קודם המילה ואחריה הנקודות
+function mine(aloud) {
+  if (S.q === lastQ() && isBd(me.id)) return S.sec == null ? 'הפעם כולם ניסו לנחש אותך.' : !S.sec ? 'הפעם לא כתבת תשובה סודית.' : `<b>${groups(S, S.q).find(g => g.hit)?.ids.length || 0}</b> <span>ניחשו בדיוק מה שכתבת</span>`;
+  const g = groups(S, S.q).find(g => g.ids.includes(me.id));
+  if (!g) return !me.ans[S.q] ? 'לא שלחת תשובה בשאלה הזו.' : acked() ? 'התשובה שלך הגיעה אחרי החשיפה, אז היא לא נספרה.' : silent() ? `${NOHOST}, והתשובה שלך עוד לא הגיעה אליו.` : 'שולחים את התשובה שלך…';
+  const n = g.ids.length, also = g.ts.length > 1 ? `תשובות דומות אוחדו: ${esc(g.ts.join(' / '))}` : '';
+  const [word, why] = g.void ? ['התשובה נפסלה', ''] : g.hit ? [`בדיוק מה ש${esc(S.bday)} כתבה!`, ''] : n === 1 ? ['נדיר!', ' רק לך זה עלה לראש'] : n === 2 ? ['מצוי.', ` אותה תשובה כמו ${names(g.ids.filter(i => i !== me.id))}`] : ['שכיח.', ` עוד ${n - 1} חשבו כמוך`];
+  return aloud === true ? `${word}${g.void ? '.' : ''} ${points(g.pts)}.${why && why + '.'} ${also}`.trim()
+    : `${sprig(g.pts, g.pts ? '' : 'off')}<b>${g.pts}</b><span>${word}${why}</span>${also && `<small>${also}</small>`}`;
+}
 const LIVE = {
   pts: () => `${myPts()} נק׳`,
   chips, err: () => err ? `<p class="err" id="taken" role="alert">${esc(err)}</p>${formClash ? `<button type="button" class="line" data-act="takeover" style="margin-top:10px;width:100%">זה אני, להמשיך מאיפה שהייתי</button>` : ''}` : '',
@@ -3101,10 +3116,11 @@ const LIVE = {
   hello: () => `${esc(me.name)}, נכנסת!`,
   rename: el => !naming ? '<button class="line" data-act="rename">שינוי השם</button>' : el._h?.startsWith('<form') ? el._h : `<form data-form="rename">${nameField('rn', 'השם שלך')}${pair('שמירה', 'unname')}</form>`, // השדה לא מצויר שוב בזמן ההקלדה
   hint: () => bdLocked() ? '' : S.bd ? `${esc(nameOf(S.bd))} מסומנת ככלת יום ההולדת.` : 'הקישו על השם של כלת יום ההולדת כדי לסמן אותה.',
-  ng: () => newAsk ? `<div class="stack ask"><h3>להתחיל משחק חדש?</h3>${S.phase === 'lobby' ? '' : '<p class="soft">התשובות והניקוד של המשחק הזה יימחקו.</p><button data-act="again">עם אותם משתתפים, באותו קישור</button>'}<button class="line" data-act="new">מההתחלה, עם קישור חדש</button><button class="line" data-act="ng">ביטול</button></div>` : '<button class="line" data-act="ng">משחק חדש</button>',
+  ng: () => newAsk ? `<div class="stack ask" role="group" aria-labelledby="newq"><h2 id="newq">להתחיל משחק חדש?</h2>${S.phase === 'lobby' ? '' : '<p class="soft">התשובות והניקוד של המשחק הזה יימחקו.</p><button data-act="again">עם אותם משתתפים, באותו קישור</button>'}<button class="line" data-act="new">מההתחלה, עם קישור חדש</button><button class="line" data-act="ng">ביטול</button></div>` : '<button class="line" data-act="ng">משחק חדש</button>',
   count: () => S.phase === 'ask' ? `ענו ${S.done.length} מתוך ${S.done.length + waiting().length}` : S.players.length === 1 ? 'משתתף אחד בפנים' : `${S.players.length} משתתפים בפנים`,
   guess: () => herTurn() && (edit || !given()) ? '' : `<div class="ripe guess">${sprig(10)}<p>${herTurn() ? GUESSED : `הפעם מנחשים: מי שיכתוב בדיוק מה ש${esc(S.bday)} כתבה יקבל 10 נקודות.`}</p></div>`, // גם כשאף אחת לא מסומנת: המנחה מקליד בשמה
   said: () => esc(given()),
+  secs: el => { const n = Math.min(S.secs, Math.ceil(left())); return over() ? '' : el._h || (n > 1 ? `יש ${n} שניות לענות` : ''); }, // כמה היה כשהשאלה נפתחה כאן
   ok: () => !acked() ? 'שולחים…' : herTurn() ? 'התשובה הסודית נשמרה' : 'התשובה התקבלה',
   secgo: () => secOf(me) ? 'עדכון התשובה' : 'שמירה בסוד',
   secok: () => secOf(me) ? (acked() ? 'התשובה הסודית נשמרה.' : 'שולחים…') : '',
@@ -3129,22 +3145,16 @@ const LIVE = {
     const t = !w.length ? 'כולם ענו.' : `${late ? `${late}עוד לא ענו${w.length > 4 ? `: ${w.length} אנשים` : people(w)}` : `מחכים ל${people(w)}`}${off.length ? `. לא מחכים ל${people(off)}.` : w.length > 4 && late ? '.' : ''}`;
     return off.length || S.done.length && w.length && (late || arm) ? row(t, 'skip', 'לא לחכות', all.length === 1 ? w[0] : '', all.length === 1 ? `לא לחכות ל${names(w)}` : '') : `<p class="soft">${t}</p>`;
   },
-  mine: () => {
-    if (S.q === lastQ() && isBd(me.id)) return S.sec == null ? 'הפעם כולם ניסו לנחש אותך.' : !S.sec ? 'הפעם לא כתבת תשובה סודית.' : `<b>${groups(S, S.q).find(g => g.hit)?.ids.length || 0}</b><span>ניחשו בדיוק מה שכתבת</span>`;
-    const g = groups(S, S.q).find(g => g.ids.includes(me.id));
-    if (!g) return !me.ans[S.q] ? 'לא שלחת תשובה בשאלה הזו.' : acked() ? 'התשובה שלך הגיעה אחרי החשיפה, אז היא לא נספרה.' : silent() ? `${NOHOST}, והתשובה שלך עוד לא הגיעה אליו.` : 'שולחים את התשובה שלך…';
-    const n = g.ids.length;
-    return `${sprig(g.pts, g.pts ? '' : 'off')}<b>${g.pts}</b><span>${g.void ? 'התשובה נפסלה' : g.hit ? `בדיוק מה ש${esc(S.bday)} כתבה!` : n === 1 ? 'נדיר! רק לך זה עלה לראש' : n === 2 ? `מצוי. אותה תשובה כמו ${names(g.ids.filter(i => i !== me.id))}` : `שכיח. עוד ${n - 1} חשבו כמוך`}</span>${g.ts.length > 1 ? `<small>תשובות דומות אוחדו: ${esc(g.ts.join(' / '))}</small>` : ''}`;
-  },
-  secret: () => { const hit = S.match && groups(S, S.q).find(g => g.k === S.match)?.ids; return `<div class="ripe"><h3>התשובה הסודית של ${esc(S.bday)}</h3><p class="q">${S.sec == null ? 'מה היא כתבה?' : S.sec ? esc(S.sec) : 'נשארה סודית'}</p>${S.sec ? `<p class="soft">${hit ? `${names(hit)}: 10 נקודות` : 'אף אחד לא כתב בדיוק את זה.'}</p>` : ''}</div>`; },
-  ans: () => answers(S.q, isHost),
+  mine,
+  secret: () => { const hit = S.match && groups(S, S.q).find(g => g.k === S.match)?.ids; return `<div class="ripe"><h2>התשובה הסודית של ${esc(S.bday)}</h2><p class="q">${S.sec == null ? 'מה היא כתבה?' : S.sec ? esc(S.sec) : 'נשארה סודית'}</p>${S.sec ? `<p class="soft">${hit ? `${names(hit)}: 10 נקודות` : 'אף אחד לא כתב בדיוק את זה.'}</p>` : ''}</div>`; },
+  ans: () => answers(S.q, isHost, 'h2'),
   tools: () => {
     const G = groups(S, S.q), ks = [...sel].filter(k => G.some(g => g.k === k)), one = ks.length === 1 && G.find(g => g.k === ks[0]);
     if (ks.length) return `<div class="row">${ks.length > 1 ? '<button class="line" data-act="merge">לאחד, זה אותו דבר</button>' : ''}${one && one.ids.length > 1 ? '<button class="line" data-act="split">להפריד</button>' : ''}${one ? `<button class="line" data-act="bad">${one.void ? 'להחזיר ניקוד' : 'לפסול תשובה'}</button>` : ''}${one && S.sec ? `<button class="line" data-act="match">${one.hit ? `לא מה ש${esc(S.bday)} כתבה` : `זה מה ש${esc(S.bday)} כתבה`}</button>` : ''}</div>`;
     for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
       const id = [G[i].k, G[j].k].sort().join('|');
       if (!nope.has(S.q + id) && !G[i].void && !G[j].void && G[i].ts.some(a => G[j].ts.some(b => similar(a, b))))
-        return `<div class="tip${G[i].t.length + G[j].t.length > 40 ? ' long' : ''}"><span>אותו דבר? <strong>${esc(G[i].t)}</strong> וגם <strong>${esc(G[j].t)}</strong></span><button data-act="yes" data-a="${esc(G[i].k)}" data-b="${esc(G[j].k)}">לאחד</button><button class="line" data-act="no" data-k="${esc(S.q + id)}">לא</button></div>`;
+        return `<div class="tip${G[i].t.length + G[j].t.length > 40 ? ' long' : ''}" role="group" aria-label="אותו דבר? ${esc(G[i].t)} וגם ${esc(G[j].t)}"><span>אותו דבר? <strong>${esc(G[i].t)}</strong> וגם <strong>${esc(G[j].t)}</strong></span><button data-act="yes" data-a="${esc(G[i].k)}" data-b="${esc(G[j].k)}">לאחד</button><button class="line" data-act="no" data-k="${esc(S.q + id)}">לא</button></div>`;
     }
     return G.length && !typing() ? '<p class="soft">הקישו על תשובות כדי לאחד אותן או לפסול.</p>' : '';
   },
@@ -3194,11 +3204,7 @@ function markSeen() {
 function fill(root) {
   for (const el of root.querySelectorAll('[data-live]')) {
     const h = LIVE[el.dataset.live](el);
-    if (el._h !== h) {
-      const f = document.activeElement, had = el.contains(f) && f.dataset.act;
-      if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h; fill(el);
-      if (had) focusOn(had, f.dataset.id, f.dataset.k);
-    }
+    if (el._h !== h) { if (el._h) el.classList.remove('pop'); el._h = h; el.innerHTML = h; fill(el); }
   }
 }
 // הגובה של הסרגל ושל הודעת החיבור, כדי שמה שמקבל את הפוקוס לא יסתתר מאחוריהם
@@ -3206,15 +3212,37 @@ function pad() {
   for (const [k, el] of [['--top', netBar], ['--bar', app.querySelector('.host')]]) document.documentElement.style.setProperty(k, (el?.offsetHeight ? el.offsetHeight + 16 : 0) + 'px');
 }
 const bars = new ResizeObserver(pad);
+// לאן הולך המיקוד אחרי ציור: במסך חדש לכותרת שלו, ובאותו מסך למה שהיה בו, או למה שהוא נהיה. אף פעם לא לראש הדף.
+// aim: פעולה שיודעת מה נהיה מהכפתור שלחצו עליו. redrawn: התחלף משהו בתוך המסך, כמו שדה שהפך לתשובה שנשלחה
+let aim = null;
+function land(f, moved, redrawn) {
+  const to = aim, gone = !f.isConnected; aim = null;
+  if (moved) return go(app.querySelector('h1'));
+  if (to && (gone || redrawn)) return to();
+  if (redrawn && go(app.querySelector('.sent, [data-form=secret] h2')) || !gone) return;
+  go(document.getElementById(f.id), f.selectionStart) || focusOn(f.dataset.act, f.dataset.id, f.dataset.k);
+}
+// מה שקורא מסך אומר מעצמו, מחוץ ל-app: שהתשובה התקבלה, התוצאה שלי כשהיא נחשפת וכשהיא משתנה, והתשובה הסודית כשהיא
+// מתגלה. את השאלה הוא אומר כשהמיקוד עובר לכותרת. mailed: שלחתי תשובה והמנחה עוד לא אישר אותה
+let sayT = 0, told = [], mailed = false;
+function say(t) { const el = document.getElementById('say'); clearTimeout(sayT); el.textContent = ''; if (t) sayT = setTimeout(() => el.innerHTML = t, 300); }
+function speak(first, moved) {
+  if (moved) { say(''); told = []; mailed = false; }
+  if (mailed && acked()) { mailed = false; say(S.phase === 'lobby' ? LIVE.secok() : LIVE.ok()); }
+  const now = curKey.startsWith('show') ? [S.q === lastQ() && S.sec != null && `התשובה הסודית של ${esc(S.bday)}: ${esc(S.sec) || 'נשארה סודית'}.`, mine(true)] : [];
+  const t = now.filter((x, i) => x && x !== told[i]).join(' '); told = now; if (t && !first) say(t);
+}
 let curKey = '', curBar;
 function paint() {
-  let [k, html] = view(), f; k += '|' + (me && S?.g || ''); // בכניסה לא מציירים שוב כשהמשחק מגיע, כדי לא למחוק שם שכבר מוקלד
-  if (f = k !== curKey) {
+  let [k, html] = view(); k += '|' + (inGame() && S.g || ''); // בכניסה לא מציירים שוב כשהמשחק מגיע, כדי לא למחוק שם שכבר מוקלד
+  const f = document.activeElement, first = !curKey, redrawn = k !== curKey, name = k => k.replace(/:[^]*\|/, '|'), moved = name(k) !== name(curKey);
+  if (redrawn) {
     curKey = k; asking = undoQs = null; noQs = choosing = false; shown = ''; document.querySelector('.conf')?.remove(); app.innerHTML = html; scrollTo(0, 0);
     setTimeout(() => app.querySelector('.pop')?.classList.remove('pop'), 2600);
     if (k.startsWith('end')) dropDates();
   }
-  fill(app); if (f && naming) nameFocus(); // סומנה ככלת יום ההולדת בזמן שהיא כותבת שם
+  fill(app); if (redrawn && naming) aim = nameFocus; // סומנה ככלת יום ההולדת בזמן שהיא כותבת שם
+  if (!first) land(f, moved, redrawn); speak(first, moved);
   saw('orig', curKey + !!undoQs); saw('edit', curKey);
   const n = app.querySelector('[data-live=mine] b'); // הנקודות השתנו על המסך (איחוד, הפרדה, פסילה, תשובה שהתעכבה): המספר זז פעם אחת
   if (n) { if (shown && shown !== n.textContent) n.className = 'moved'; shown = n.textContent; }
@@ -3222,7 +3250,8 @@ function paint() {
   if (isHost && S) markSeen();
   tick();
 }
-const over = () => S?.phase === 'ask' && S.secs > 0 && Date.now() - (startQ === 'ask' + S.q ? startAt : S.at) >= S.secs * 1000;
+const left = () => S.secs - (Date.now() - (startQ === 'ask' + S.q ? startAt : S.at)) / 1000; // כמה שניות נשארו לשאלה
+const over = () => S?.phase === 'ask' && S.secs > 0 && left() <= 0;
 let ticked = Date.now(), flags = '';
 function tick() {
   const now = Date.now();
@@ -3235,14 +3264,12 @@ function tick() {
     flags = f; return paint();
   }
   const b = document.getElementById('bar'); if (!b || !S?.secs) return;
-  const t0 = startQ === 'ask' + S.q ? startAt : S.at;
-  const late = document.getElementById('late');
-  if (late) {
-    const t = !over() || document.querySelector('#ansn .err') ? '' : me.ans[S.q] ? 'הזמן נגמר. אם לא שולחים, התשובה הקודמת נשארת.' : val('ans') ? 'הזמן נגמר. מה שכתוב כאן יישלח לבד בחשיפה.' : 'הזמן נגמר. אפשר עדיין לענות עד החשיפה.';
+  const late = document.getElementById('late'), n = left();
+  if (late) { // "נשארו 10 שניות" יורד אחרי ארבע שניות, לפני שהוא מפסיק להיות נכון
+    const t = app.querySelector('.note .err') ? '' : n > 0 ? (S.secs > 10 && n <= 10 && n > 6 && !given() ? 'נשארו 10 שניות' : '') : given() ? 'הזמן נגמר. אם לא שולחים, התשובה הקודמת נשארת.' : val('ans') || val('sec') ? 'הזמן נגמר. מה שכתוב כאן יישלח לבד בחשיפה.' : 'הזמן נגמר. אפשר עדיין לענות עד החשיפה.';
     if (late.textContent !== t) late.textContent = t;
   }
-  const left = Math.max(0, Math.min(1, 1 - (Date.now() - t0) / 1000 / S.secs));
-  [...b.children].forEach((x, i) => x.classList.toggle('gone', i >= Math.ceil(left * 12)));
+  [...b.children].forEach((x, i) => x.classList.toggle('gone', i >= Math.ceil(n / S.secs * 12)));
 }
 setInterval(tick, 300);
 function qr(t) { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ scalable: true, margin: 0 }); }
@@ -3261,16 +3288,25 @@ async function copy(btn, text) {
 }
 
 /* ---------- פעולות ---------- */
-const focusOn = (act, id, k) => { // אותו כפתור אחרי ציור מחדש, ואם הוא כבר לא שם, הראשון מסוגו
-  const L = [...app.querySelectorAll(`[data-act=${act}]`)], b = L.find(b => b.dataset.id === id && b.dataset.k === k) || L[0];
-  b?.focus({ preventScroll: true }); return b;
-};
+// מיקוד בלי לגלול את הדף, חוץ משדה, ומכפתור כשעובדים במקלדת. מחזיר אם הוא באמת עבר לשם
+function go(el, at = 99) {
+  if (!el) return false;
+  const field = el.tagName === 'INPUT', button = el.tagName === 'BUTTON'; if (!field && !button) el.tabIndex = -1;
+  el.focus({ preventScroll: !field || !!el.closest('.host') });
+  if (field) el.setSelectionRange(at, at); else if (button && el.matches(':focus-visible')) el.scrollIntoView({ block: 'nearest' });
+  return el === document.activeElement;
+}
+// אותו כפתור אחרי ציור מחדש. אם הוא כבר לא שם: הראשון מסוגו, מה שהוא פועל עליו, הכפתור הראשי, ולבסוף הכותרת
+function focusOn(act, id, k) {
+  const all = a => a ? [...app.querySelectorAll(`[data-act=${a}]`)] : [], L = all(act);
+  return [L.find(b => b.dataset.id === id && b.dataset.k === k), L[0], all({ tools: 'pick', people: 'crown' }[GUARD[act]])[0], app.querySelector('[data-live=next]'), app.querySelector('h1')].some(b => go(b));
+}
 function hold(b, act) { asking = { id: b.dataset.id, act }; paint(); focusOn('keep', asking.id); app.querySelector('.people .tip')?.scrollIntoView({ block: 'center' }); }
-const nameFocus = () => { const f = document.getElementById('rn'); f?.focus(); f?.setSelectionRange(99, 99); };
+const nameFocus = () => go(document.getElementById('rn'));
 const ACT = {
   next, back,
-  edit() { if (ready('edit') || !isHost && acked()) { edit = true; paint(); } }, // נגיעה כפולה על השליחה לא פותחת את התשובה מחדש
-  cancel() { edit = false; if (herTurn()) dr.sec = null; else if (dr.g === S.g) delete dr.ans[S.q]; save(); paint(); focusOn('edit'); },
+  edit() { if (ready('edit') || !isHost && acked()) { edit = true; aim = () => go(document.getElementById('ans') || document.getElementById('sec')); paint(); } }, // נגיעה כפולה על השליחה לא פותחת את התשובה מחדש
+  cancel() { edit = false; if (herTurn()) dr.sec = null; else if (dr.g === S.g) delete dr.ans[S.q]; save(); aim = () => focusOn('edit'); paint(); },
   rename() { naming = true; nm = me.name; err = ''; paint(); nameFocus(); },
   unname() { naming = false; err = ''; paint(); focusOn('rename'); },
   retry() { upSince = 0; Net.dial(); paint(); },
@@ -3282,29 +3318,28 @@ const ACT = {
     S.bd = isBd(b.dataset.id) ? null : b.dataset.id; sync(); push();
   },
   move(b) { const id = b.dataset.id; asking = null; S.bd = isBd(id) ? null : id; sync(); push(); focusOn('crown', id); },
-  offer(b) { const had = document.activeElement === b; S.bd = b.dataset.id; sync(); push(); if (had) focusOn('next'); },
+  offer(b) { S.bd = b.dataset.id; aim = () => focusOn('next'); sync(); push(); },
   names() { focusOn('crown'); app.querySelector('.names').scrollIntoView(); },
   orig() {
     const F = fields(), was = F.map(f => f.value);
     F.forEach((f, i) => f.value = undoQs ? undoQs[i] : builtIn(i).includes(val(f.id)) ? f.value : fresh(i) || DEFAULT_QS[i][1]);
     undoQs = undoQs ? null : was; edited(); if (S) saved();
   },
-  addsec() { adding = true; paint(); document.getElementById('ts').focus({ preventScroll: true }); },
+  addsec() { adding = true; aim = () => go(document.getElementById('ts')); paint(); },
   ng() { newAsk = !newAsk; paint(); if (newAsk) app.querySelector('.ask')?.scrollIntoView({ block: 'center' }); },
   again() { again(); if (repeats().length) document.getElementById('qs').closest('details').scrollIntoView(); },
   x(b) { hold(b, 'kick'); },
   keep(b) { const act = asking.act === 'kick' ? 'x' : 'crown'; asking = null; paint(); focusOn(act, b.dataset.id); }, kick(b) { asking = null; kick(b.dataset.id); focusOn('x'); },
   skip(b) {
-    const id = b.dataset.id, had = document.activeElement === b;
+    const id = b.dataset.id;
     if (!id) { choosing = !choosing; paint(); }
     else { S.away = id === '*' ? [] : isAway(id) ? S.away.filter(i => i !== id) : [...S.away || [], id]; push(); }
-    if (had && !focusOn('skip', id)) focusOn('next');
   },
   pick(b) { const k = b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); paint(); },
   merge() { merge([...sel]); }, split() { split([...sel][0]); },
   yes: b => merge([b.dataset.a, b.dataset.b]), no(b) { nope.add(b.dataset.k); paint(); },
-  bad() { const k = [...sel][0], L = S.bad[S.q] ||= []; L.includes(k) ? L.splice(L.indexOf(k), 1) : L.push(k); sel.clear(); push(); },
-  match() { const k = [...sel][0]; S.match = S.match === k ? null : k; sel.clear(); push(); },
+  bad() { const k = [...sel][0], L = S.bad[S.q] ||= []; L.includes(k) ? L.splice(L.indexOf(k), 1) : L.push(k); sel.clear(); onto(k); push(); },
+  match() { const k = [...sel][0]; S.match = S.match === k ? null : k; sel.clear(); onto(k); push(); },
   rejoin() { nm = me.name; me = null; naming = false; save(); paint(); },
   takeover() { // הרשומה הקודמת שמורה בשרת ותגיע ל-ownDoc. לא שולחים כלום לפני כן, כדי לא למחוק אותה
     me = { id: formClash.id, name: formClash.name, j: Date.now(), t: formClash.t, g: S.g, ans: {} }; formClash = null; err = ''; save(); Net.sub(me.id); paint();
@@ -3348,10 +3383,10 @@ const FORM = {
     const name = nameIn('rn'); if (!name || taken('rn', name)) return;
     if (name !== me.name) { me.name = name; sendMe(true); } ACT.unname();
   },
-  answer() { const a = val('ans'), was = me.ans[S.q]; if (!a) return lack('ans', was); if (a === was && !ready('edit')) return; me.ans[S.q] = a; if (dr.g === S.g) delete dr.ans[S.q]; edit = false; document.activeElement?.blur(); sendMe(true); paint(); },
+  answer() { const a = val('ans'), was = me.ans[S.q]; if (!a) return lack('ans', was); if (a === was && !ready('edit')) return; me.ans[S.q] = a; if (dr.g === S.g) delete dr.ans[S.q]; edit = false; mailed = true; document.activeElement?.blur(); sendMe(true); paint(); },
   secret() {
     const a = val('sec'), was = secOf(me); if (!a) return lack('sec', was); if (edit && a === was && !ready('edit')) return;
-    me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; edit = false; app.querySelector('[data-form=secret] button').focus(); sendMe(true); paint(); // המקלדת נסגרת, והמיקוד נשאר על הכפתור
+    me.sec = { q: S.qs[lastQ()][1], a }; dr.sec = null; edit = false; mailed = true; app.querySelector('[data-form=secret] button').focus(); sendMe(true); paint(); // המקלדת נסגרת, והמיקוד נשאר על הכפתור
   },
   typed() {
     if (!ready('bar')) return;
