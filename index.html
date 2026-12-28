@@ -77,6 +77,7 @@ button.alt{background:var(--sage);color:var(--leaf)}
 button.line{background:none;color:var(--leaf);box-shadow:inset 0 0 0 1.500px var(--leaf);font-size:17px;min-height:48px;padding:10px 14px}
 button.line:active,.cof:active{background:var(--sage)}
 .cof{align-self:center;width:auto;gap:8px;background:none;color:var(--leaf);box-shadow:inset 0 0 0 1.500px var(--leaf);font-size:17px;min-height:48px;padding:10px 18px}
+.cofd{border:0;text-align:center}.cofd summary{width:fit-content;margin:auto;list-style:none}.cofd summary::-webkit-details-marker{display:none}.cofd .qr{margin-top:18px}
 :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
 [tabindex="-1"]:focus{outline:0} /* כותרת או תשובה שנשלחה: המיקוד בא לכאן לבד */
 label{display:grid;gap:7px;font-weight:700}
@@ -3047,8 +3048,14 @@ function answers(q, act, h) { // h: הכותרת של כל דרגה, לפי מה
     }).join('')}</section>`;
   }).join('') || '<p class="soft">אף אחד לא ענה על השאלה הזו.</p>';
 }
-// "קנה לי קפה!" בתחתית דף הבית בלבד, לא אצל האורחים: הקישור ל-bit. ריק = אין כפתור
+// "קנה לי קפה!" בתחתית דף הבית בלבד, לא אצל האורחים: הקישור ל-bit. ריק = אין כפתור.
+// bit פותח את הקישור רק בטלפון, ולכן במחשב הכפתור מציג אותו כקוד QR
 const COFFEE = 'https://www.bitpay.co.il/app/me/E1A1FADE-F03F-6FFE-9F2A-3F0CF896C6078E36';
+const coffee = () => {
+  const t = '<span aria-hidden="true">☕</span>קנה לי קפה!';
+  return !COFFEE ? '' : /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ? `<a class="btn cof" href="${COFFEE}" target="_blank" rel="noopener noreferrer">${t}</a>`
+    : `<details class="cofd" ontoggle="this.open && this.scrollIntoView({ block: 'nearest' })"><summary class="btn cof">${t}</summary><div class="qr" role="img" aria-label="קוד QR לתשלום ב-bit">${qr(COFFEE)}</div><p class="soft">סרקו בטלפון כדי לשלם ב-bit</p></details>`;
+};
 // השורה שלי בלוח ובסוף המשחק
 const mineRow = r => r.id === me?.id ? ' class="me" aria-current="true"' : '', iAm = r => r.id === me?.id ? ' <small>זה אני</small>' : '';
 const onPodium = r => r.rank < 4 && r.pts > 0;
@@ -3067,7 +3074,7 @@ ${location.hash.length > 1 ? '<p class="err" role="alert">הקישור לא של
 <form data-form="create"><label for="hn">השם שלך, המנחה<input type="text" id="hn" maxlength="16" autocomplete="off" value="${esc(store.get('nadir:host') || '')}" required></label>
 <label for="bn">השם של כלת יום ההולדת, כמו שיופיע בשאלות<input type="text" id="bn" maxlength="16" autocomplete="off" value="תמר" required></label>
 <details><summary>שינוי השאלות והזמן</summary>${editor(mine.all, mine.secs)}</details>
-<div data-live="noqs" role="alert"></div><button>פתיחת משחק</button></form>${KEY}${COFFEE ? `<a class="btn cof" href="${COFFEE}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☕</span>קנה לי קפה!</a>` : ''}`];
+<div data-live="noqs" role="alert"></div><button>פתיחת משחק</button></form>${KEY}${coffee()}`];
   }
   if (shut && S?.phase !== 'end') return ['shut', `${hero('mini')}<p id="why">${SHUT}</p>`];
   if (S && me && !isHost && S.out.includes(me.id)) return ['out', `${hero('mini')}<p id="why">הוציאו אותך מהמשחק. אם זו טעות, ${S.gone?.[me.id] ? 'נכנסים שוב באותו שם והניקוד חוזר' : 'אפשר להיכנס שוב'}.</p><button data-act="rejoin">כניסה מחדש</button>`];
