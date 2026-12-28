@@ -452,6 +452,8 @@ function answers(q, act, h) { // h: הכותרת של כל דרגה, לפי מה
     }).join('')}</section>`;
   }).join('') || '<p class="soft">אף אחד לא ענה על השאלה הזו.</p>';
 }
+// "קנה לי קפה!" בתחתית דף הבית בלבד, לא אצל האורחים: הקישור ל-bit. ריק = אין כפתור
+const COFFEE = 'https://www.bitpay.co.il/app/me/E1A1FADE-F03F-6FFE-9F2A-3F0CF896C6078E36';
 // השורה שלי בלוח ובסוף המשחק
 const mineRow = r => r.id === me?.id ? ' class="me" aria-current="true"' : '', iAm = r => r.id === me?.id ? ' <small>זה אני</small>' : '';
 const onPodium = r => r.rank < 4 && r.pts > 0;
@@ -470,7 +472,7 @@ ${location.hash.length > 1 ? '<p class="err" role="alert">הקישור לא של
 <form data-form="create"><label for="hn">השם שלך, המנחה<input type="text" id="hn" maxlength="16" autocomplete="off" value="${esc(store.get('nadir:host') || '')}" required></label>
 <label for="bn">השם של כלת יום ההולדת, כמו שיופיע בשאלות<input type="text" id="bn" maxlength="16" autocomplete="off" value="תמר" required></label>
 <details><summary>שינוי השאלות והזמן</summary>${editor(mine.all, mine.secs)}</details>
-<div data-live="noqs" role="alert"></div><button>פתיחת משחק</button></form>${KEY}`];
+<div data-live="noqs" role="alert"></div><button>פתיחת משחק</button></form>${KEY}${COFFEE ? `<a class="btn cof" href="${COFFEE}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☕</span>קנה לי קפה!</a>` : ''}`];
   }
   if (shut && S?.phase !== 'end') return ['shut', `${hero('mini')}<p id="why">${SHUT}</p>`];
   if (S && me && !isHost && S.out.includes(me.id)) return ['out', `${hero('mini')}<p id="why">הוציאו אותך מהמשחק. אם זו טעות, ${S.gone?.[me.id] ? 'נכנסים שוב באותו שם והניקוד חוזר' : 'אפשר להיכנס שוב'}.</p><button data-act="rejoin">כניסה מחדש</button>`];
